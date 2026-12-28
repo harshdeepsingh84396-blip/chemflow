@@ -37,9 +37,3 @@ export { activityCoeff } from './plugins/thermo/activity.mjs';
 
 // Export UNIFAC plugin functions
 export { gamma_UNIFAC } from './plugins/thermo/unifac.mjs';
-
-// Export Psat cryogenic module
-export { psatPaCryogenic as psatPaCryogenic } from './plugins/thermo/psat_cryogenic.mjs';
-
-// Export EOS selector
-export { selectEOS } from './thermo.mjs';

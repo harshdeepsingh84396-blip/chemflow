@@ -1,6 +1,7 @@
 @echo off
 setlocal
-set "APP_DIR=C:\Users\amand\.gemini\antigravity\scratch\chemflow-asura2"
+set "APP_DIR=%~dp0"
+if "%APP_DIR:~-1%"=="\" set "APP_DIR=%APP_DIR:~0,-1%"
 cd /d "%APP_DIR%"
 
 :MENU
@@ -15,7 +16,7 @@ echo   [1] Start Server ^& Open Workbench (workbench.html)
 echo   [2] Open Flowsheet Editor + AI (flowsheet_editor.html)
 echo   [3] Open Analytics Dashboard (index.html)
 echo   [4] Open 3D Viewer (viewer3d.html)
-echo   [5] Run Full Test Suite (npm test - 183 tests)
+echo   [5] Run Full Test Suite (npm test)
 echo   [6] Run Bottleneck Enhancement Tests
 echo   [7] Run ASURA 2.0 Hardening Check
 echo   [8] Exit

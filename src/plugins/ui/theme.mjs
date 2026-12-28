@@ -108,7 +108,7 @@ export class UI_Theme {
     
     const button = document.createElement('button');
     button.className = 'chemflow-theme-toggle';
-    button.setAttribute 'aria-label', 'Toggle dark mode';
+    button.setAttribute('aria-label', 'Toggle dark mode');
     button.innerHTML = this._get_toggle_icon_text();
     
     button.addEventListener('click', () => {
@@ -150,7 +150,7 @@ export const Responsive = {
     
     const width = window.innerWidth || document.documentElement.clientWidth;
     return width >= (breakpoints[breakpoint] || 0);
-  }
+  },
 
   /**
    * Get current viewport width
@@ -158,7 +158,7 @@ export const Responsive = {
    */
   get_width() {
     return window.innerWidth || document.documentElement.clientWidth;
-  }
+  },
 
   /**
    * Get current breakpoint name
@@ -172,7 +172,7 @@ export const Responsive = {
       if (width >= bw) return bp;
     }
     return 'xs';
-  }
+  },
 
   /**
    * Create responsive CSS grid template
@@ -181,7 +181,7 @@ export const Responsive = {
    */
   grid_template(columns = [1, 2, 3, 4, 6]) {
     return `repeat(auto-fit, minmax(min(100vw, 1200px), 1fr))`;
-  }
+  },
 
   /**
    * Debounce a function - limited to one call per timeout

@@ -19,5 +19,3 @@ export function calculateTankArea(diameter_m, height_m, liquidLevel_m) {
   return area_m2;
 }
 
-// Export named exports matching common import patterns
-export { calculateTankVolume, calculateTankArea };

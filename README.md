@@ -2,7 +2,7 @@
 
 Open-source, zero-dependency **chemical process simulation engine** built with Node.js (ESM) — featuring rigorous thermodynamics, unit operations, dynamic simulation, heat/water integration, economics, safety & compliance, interoperability, AI-assisted workflows, and an interactive web dashboard.
 
-> **Version:** `14.0.0` · **License:** MIT · **Runtime:** Node.js 18+ (Node.js 22 recommended, built-ins only — zero external npm dependencies)
+> **Version:** `14.0.0` · **License:** MIT · **Runtime:** Node.js 20+ (Node.js 22 recommended, built-ins only — zero external npm dependencies) · **Tests:** 226/226 passing
 
 ---
 
@@ -41,14 +41,14 @@ Open-source, zero-dependency **chemical process simulation engine** built with N
 
 ### Prerequisites
 
-- **[Node.js](https://nodejs.org/)** `18+` (recommended: **Node.js 22 LTS**)
+- **[Node.js](https://nodejs.org/)** `20+` (recommended: **Node.js 22 LTS**)
 - **[Git](https://git-scm.com/)**
 - *(Optional)* **[Docker](https://www.docker.com/)** if you prefer running in a container
 
 Verify your installation:
 
 ```bash
-node -v    # should print v18.x or higher (v22.x recommended)
+node -v    # should print v20.x or higher (v22.x recommended)
 git --version
 ```
 
@@ -106,8 +106,6 @@ ChemFlow_QuickStart.bat
 ```
 
 This checks Node.js, starts the server, and helps launch the local dashboard automatically.
-
-*(For a standalone Windows installer, check the repository's **Releases** tab if a prebuilt `ChemFlow-ASURA2-Setup.exe` release asset is published.)*
 
 ---
 
@@ -218,7 +216,7 @@ chemflow-/
 ## ❓ Troubleshooting
 
 - **Port already in use:** Set a custom port with `$env:PORT = 3001; npm start` (PowerShell) or `PORT=3001 npm start` (macOS/Linux).
-- **Module syntax errors:** Make sure you are running **Node.js 18+** (`node -v`). This project uses ES modules (`"type": "module"`).
+- **Module syntax errors:** Make sure you are running **Node.js 20+** (`node -v`). This project uses ES modules (`"type": "module"`).
 - **AI endpoints return `local-rules`:** Expected when no AI gateway is running locally — the simulation engine still works offline.
 
 ---

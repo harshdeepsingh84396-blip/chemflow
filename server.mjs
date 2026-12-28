@@ -695,58 +695,6 @@ const acceptanceStore = {
   }
 };
 
-// Record AI recommendation acceptance via API
-app.post('/api/ai/acceptance', express.json(), (req, res) => {
-  try {
-    const { panel, recId, accepted, recType } = req.body;
-    if (panel == null || recId == null || accepted == null) {
-      return res.status(400).json({ error: 'panel, recId, and accepted are required' });
-    }
-    acceptanceStore.recordDecision(String(panel), Number(recId), Boolean(accepted), String(recType || 'unknown'));
-    res.json({
-      success: true,
-      confidence: acceptanceStore.getConfidence(String(panel), String(recType || 'unknown')),
-      totalDecisions: acceptanceStore.data.length,
-      preferenceRate: acceptanceStore.getPreferenceRate(String(panel), String(recType || 'unknown'))
-    });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// Get acceptance preferences per panel and recType
-app.get('/api/ai/acceptance/preferences', (req, res) => {
-  try {
-    const panel = req.query.panel ? String(req.query.panel) : null;
-    const recType = req.query.recType ? String(req.query.recType) : null;
-    
-    if (panel) {
-      const preferenceRate = acceptanceStore.getPreferenceRate(panel, recType || 'unknown');
-      const confidence = acceptanceStore.getConfidence(panel, recType || 'unknown');
-      res.json({ 
-        success: true, 
-        panel, 
-        recType: recType || 'unknown', 
-        preferenceRate, 
-        confidence 
-      });
-    } else {
-      // Return all panels' preferences
-      const allPrefs = {};
-      const panels = [...new Set(acceptanceStore.data.map(d => d.panel))];
-      for (const p of panels) {
-        allPrefs[p] = {
-          preferenceRate: acceptanceStore.getPreferenceRate(p, 'unknown'),
-          confidence: acceptanceStore.getConfidence(p, 'unknown')
-        };
-      }
-      res.json({ success: true, preferences: allPrefs });
-    }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
 // Helper for client-side: get stored acceptance rate for a panel
 
 // Helper for client-side: get stored acceptance rate for a panel
@@ -795,6 +743,29 @@ const routes = {
   '/api/asura2/convert': (url) => convertPayload(url),
   '/api/asura2/flowsheet': (url) => flowsheetPayload(url),
   '/api/ai/status': () => aiStatusPayload(),
+  '/api/ai/acceptance/preferences': (url) => {
+    const panel = url.searchParams.get('panel');
+    const recType = url.searchParams.get('recType');
+    if (panel) {
+      const typeKey = String(recType || 'unknown');
+      return {
+        success: true,
+        panel: String(panel),
+        recType: typeKey,
+        preferenceRate: acceptanceStore.getPreferenceRate(String(panel), typeKey),
+        confidence: acceptanceStore.getConfidence(String(panel), typeKey),
+      };
+    }
+    const allPrefs = {};
+    const panels = [...new Set(acceptanceStore.data.map((d) => d.panel))];
+    for (const p of panels) {
+      allPrefs[p] = {
+        preferenceRate: acceptanceStore.getPreferenceRate(p, 'unknown'),
+        confidence: acceptanceStore.getConfidence(p, 'unknown'),
+      };
+    }
+    return { success: true, preferences: allPrefs };
+  },
   '/api/safety': () => {
     const pfdAvg = calculatePFDavg(0.01, '1oo2');
     const sil = calculateSILFromPFD(pfdAvg);
@@ -2078,6 +2049,21 @@ const server = http.createServer(async (req, res) => {
         }
         const result = sizeEquipment(equip, body);
         return send(200, JSON.stringify(result));
+      }
+      if (path === '/api/ai/acceptance') {
+        const body = await readJsonBody(req);
+        const { panel, recId, accepted, recType } = body || {};
+        if (panel == null || recId == null || accepted == null) {
+          return send(400, JSON.stringify({ error: 'panel, recId, and accepted are required' }));
+        }
+        const typeKey = String(recType || 'unknown');
+        acceptanceStore.recordDecision(String(panel), Number(recId), Boolean(accepted), typeKey);
+        return send(200, JSON.stringify({
+          success: true,
+          confidence: acceptanceStore.getConfidence(String(panel), typeKey),
+          totalDecisions: acceptanceStore.data.length,
+          preferenceRate: acceptanceStore.getPreferenceRate(String(panel), typeKey),
+        }));
       }
       if (path === '/api/ai/suggest' || path === '/api/ai/optimize' || path === '/api/ai/chat' || path === '/api/ai/build') {
         const body = await readJsonBody(req);

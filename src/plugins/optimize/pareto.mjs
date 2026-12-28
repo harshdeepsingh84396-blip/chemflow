@@ -10,8 +10,6 @@ export async function optimizeMultiobjective(units, runPinch, options = {}) {
   const steps = options.steps || 26;
   const co2Weight = options.co2Weight || 1;
   
-  // Scan deltaTmin from lo to hi
-  const deltaTminValues = lo + Math.arange ? ... // simplified
   const points = [];
   
   // Generate deltaTmin steps

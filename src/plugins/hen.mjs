@@ -345,16 +345,7 @@ export function _calculateTAC(capitalCost, annualOperatingCost, projectLife = 20
 // Export all for the plugin system
 // ------------------------------------------------------------
 
-export {
-  extractStreamsFromUnits,
-  runPinchAnalysisFromUnits,
-  calculateFreshwaterMinimization,
-  calculateRecycleTargets,
-  calculateWaterCost,
-  runCombinedAnalysis,
-  calculateFootprintFromUnits,
-  _calculateTAC,
-};
+// (All functions are already exported inline above)
 
 // ------------------------------------------------------------
 // v7 compatibility shim (re‑export for existing code)

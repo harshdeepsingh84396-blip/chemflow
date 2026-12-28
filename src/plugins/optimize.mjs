@@ -199,14 +199,7 @@ export function optimizeMultiobjective(units, runPinch, options = {}) {
 // Export all for the plugin system
 // ------------------------------------------------------------
 
-export {
-  minimize1D,
-  maximize1D,
-  nelderMead,
-  optimizeMultiStart,
-  differentialEvolution,
-  optimizeMultiobjective,
-};
+// (All functions are already exported inline above)
 
 // ------------------------------------------------------------
 // v7 compatibility shim exports (keep existing code working)
@@ -234,6 +227,3 @@ export function optimizeDeltaTmin(units, runPinch, lo = 5, hi = 30) {
 }
 
 // Keep the v7 optimizeMultiobjective signature alive
-export function optimizeMultiobjective_v7(units, runPinch, options = {}) {
-  return optimizeMultiobjective(units, runPinch, options);
-}

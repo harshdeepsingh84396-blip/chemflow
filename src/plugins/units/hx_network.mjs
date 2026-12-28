@@ -226,7 +226,6 @@ function pinchSynthesis(streams, approach = 10, U = 0.5) {
 export {
   streamDuty,
   buildStreamData,
-  temperatureIntervals,
   findPinch,
   utilityTargeting,
   pinchSynthesis

@@ -17,7 +17,7 @@ const PLUGIN_DIR = join(__dirname, 'plugins');
 // Plugin Registry — discovers all ESM modules in ./plugins/ and registers them.
 // ---------------------------------------------------------------------------
 
-export function listPlugins() {
+export async function listPlugins() {
   const plugins = [];
   const entries = new Set();
 

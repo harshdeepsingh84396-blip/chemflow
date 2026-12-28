@@ -50,5 +50,3 @@ export const UNIT_DEFAULTS = {
   heat_exchanger: { area_m2: 50, U_kW_m2K: 500, approach_temp_K: 10 },
 };
 
-// Export named exports matching common import patterns
-export { UNIT_OPERATION_TYPES, UNIT_CATEGORIES, UNIT_DEFAULTS };

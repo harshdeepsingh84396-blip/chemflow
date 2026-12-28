@@ -102,7 +102,7 @@ export function create_cache(max_size = 100, ttl = 3600000) {
    * @param {string} key - Cache key to remove
    * @returns {boolean} - True if removed
    */
-  function delete(key) {
+  function del(key) {
     const removed = entries.delete(key);
     if (removed) {
       access_counts.delete(key);
@@ -146,7 +146,7 @@ export function create_cache(max_size = 100, ttl = 3600000) {
     get,
     set,
     has,
-    delete,
+    delete: del,
     clear,
     get_stats
   };

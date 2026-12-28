@@ -2,7 +2,7 @@
 // Extends v7 UnitOperation base + core units + new: ControlValve, Pump (with NPSH).
 // Zero runtime dependencies; all calculations are deterministic.
 
-import { UnitOperation } from './base.mjs'; // will be defined by the framework
+// Local UnitOperation base class (avoids duplicate import conflict)
 
 // ---------------------------------------------------------------------------
 // Control Valve
@@ -130,7 +130,7 @@ export class UnitOperation {
 // Export all for the plugin system
 // ---------------------------------------------------------------------------
 
-export { ControlValve, Pump, UnitOperation };
+// (All classes are already exported inline above)
 
 // ---------------------------------------------------------------------------
 // v7 compatibility shim exports (keep existing code working)

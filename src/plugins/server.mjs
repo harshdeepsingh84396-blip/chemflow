@@ -212,4 +212,4 @@ export { evaluateDemoPlant as evaluateDemoPlant_v7 } from './plant.mjs';
 // Export all for the plugin system
 // ---------------------------------------------------------------------------
 
-export { startServer, handleHealth, handlePlantPOST, handlePlantGET, handleHEN, handleWater, handleOptimize, handlePareto, checkAuth, handleBatch };
+// (All functions are already exported inline above)

@@ -94,13 +94,7 @@ export function activityCoeff(comp, T, method = "NRTL") {
 
 // --- Exported symbols for the plugin system ---
 
-export {
-  gamma_NRTL,
-  gamma_UNIFAC,
-  psatPa,
-  activityCoeff,
-  NRTL_PARAMS,
-};
+// (All functions are already exported inline above)
 
 // --- v7 compatibility shim (re‑export for existing code) ---
 // These keep cli.mjs, dashboard, and v7 tests working without changes.

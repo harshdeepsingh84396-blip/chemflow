@@ -135,7 +135,7 @@ result = {
 }
 print(result)
 `
-    }
+    return code;
   }
 }
 
@@ -151,7 +151,7 @@ print(result)
 function jsToPy(val) {
   if (typeof val === 'number') return val;
   if (typeof val === 'string') return val;
-  if (Array.isArray(val)) return [jsToPy(v) for v in val];
+  if (Array.isArray(val)) return val.map(jsToPy);
   if (val && typeof val === 'object') {
     const result = {};
     for (const [key, v] of Object.entries(val)) {

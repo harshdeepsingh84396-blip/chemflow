@@ -24,5 +24,3 @@ export function valvePressureDropQ(flowRate_m3_s, Cv, specificGravity) {
   return dp_Pa;
 }
 
-// Export named exports matching common import patterns
-export { valveFlowCoefficientQ, valvePressureDropQ };

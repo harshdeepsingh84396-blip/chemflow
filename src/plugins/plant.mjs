@@ -3,7 +3,6 @@
 // user‑configurable units, and save/load state capability.
 // Zero runtime dependencies.
 
-import { equipmentCost } from './units.mjs'; // re‑export from units plugin
 import { Evaporator, Centrifuge, DryerSpray, MixerPlanetary, Crusher } from './units.mjs';
 
 // ---------------------------------------------------------------------------
@@ -128,4 +127,4 @@ export const evaluatePlant_v7 = evaluatePlant;
 // Export all for the plugin system
 // ---------------------------------------------------------------------------
 
-export { buildPlant, evaluatePlant, equipmentCost };
+// (All functions are already exported inline above)

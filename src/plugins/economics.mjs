@@ -168,7 +168,7 @@ export class EconomicEvaluator {
 // Export all for the plugin system
 // ---------------------------------------------------------------------------
 
-export { EconomicEvaluator };
+
 
 // ---------------------------------------------------------------------------
 // v7 compatibility shim exports (keep existing code working)
