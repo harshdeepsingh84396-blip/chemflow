@@ -1,5 +1,5 @@
 {
-  "name": "chemflow-v7",
+  "name": "chemflow-studio",
   "version": "14.0.0",
   "description": "ChemFlow Studio + ASURA 2.0 - unified open-source process simulation engine: thermodynamics, rigorous MESH distillation/flash, 10 engineering domains, petroleum assays, mixed-domain recycle solver, DWSIM XML/DWXMZ interop, dynamic economics, HEN/WEN, SDK, CLI and 3D web dashboard.",
   "type": "module",

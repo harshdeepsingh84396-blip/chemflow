@@ -1,8 +1,12 @@
 # ChemFlow Studio + ASURA 2.0
 
+![ChemFlow Studio flowsheet editor with a 7-unit sample plant](docs/assets/chemflow-editor.webp)
+
 Open-source, zero-dependency **chemical process simulation engine** built with Node.js (ESM) — featuring rigorous thermodynamics, unit operations, dynamic simulation, heat/water integration, economics, safety & compliance, interoperability, AI-assisted workflows, and an interactive web dashboard.
 
 > **Version:** `14.0.0` · **License:** MIT · **Runtime:** Node.js 20+ (Node.js 22 recommended, built-ins only — zero external npm dependencies) · **Tests:** 226/226 passing
+
+**Case study:** [How I built and verified ChemFlow Studio](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/chemflow.html) · **Portfolio:** [harshdeep-singh-portfolio-3kr3fa.freebuff.site](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/) · **Windows installer:** [v14.0.0 release](https://github.com/harshdeepsingh84396-blip/chemflow-/releases/tag/v14.0.0)
 
 ---
 
@@ -34,6 +38,29 @@ Open-source, zero-dependency **chemical process simulation engine** built with N
   - `public/flowsheet_editor.html` — interactive flowsheet canvas with dynamic mode & equipment sizing
   - `public/workbench.html` — engineering workbench
   - `public/viewer3d.html` — 3D viewer
+
+---
+
+## ✅ Validation
+
+Every run of `npm test` checks the engine against published reference data and conservation laws:
+
+- **226 automated tests pass** — unit tests, property-based tests, NIST/DIPPR validation, ASURA 2.0 domain and interop tests, and bottleneck regression tests.
+- **Mass and energy balance closure:** relative error below `1e-6` on flowsheet solves.
+- **NIST/DIPPR property checks** (from `tests/validation-nist.test.mjs`):
+
+| Property | Condition | ChemFlow | Reference | Deviation |
+|---|---|---|---|---|
+| Water vapor pressure | 300 K | 3523.72 Pa | 3528.9 Pa | 0.15% |
+| Water vapor pressure (normal boiling point) | 373.15 K | 101336 Pa | 101325 Pa | 0.01% |
+| Nitrogen ideal-gas Cp | 300 K | 29.12 J/mol/K | 29.12 J/mol/K | 0.02% |
+| Carbon dioxide ideal-gas Cp | 300 K | 37.22 J/mol/K | 37.11 J/mol/K | 0.29% |
+| Methane ideal-gas Cp | 300 K | 35.71 J/mol/K | 35.69 J/mol/K | 0.06% |
+| Water latent heat of vaporization | 373.15 K | 2257.0 kJ/kg | 2256.5 kJ/kg | 0.02% |
+| Nitrogen vapor pressure | 77.36 K | 101002 Pa | 101325 Pa | 0.32% |
+| Methane vapor pressure | 111.66 K | 100443 Pa | 101325 Pa | 0.87% |
+
+The test suite also checks property trends (for example, vapor pressure rises with temperature and latent heat falls toward the critical point).
 
 ---
 
@@ -150,7 +177,7 @@ npm start
 ```bash
 npm start                  # Start HTTP server & web dashboard
 npm run demo               # Run CLI demo plant + HEN/WEN + optimization
-npm test                   # Run the full test suite
+npm test                   # Run the full test suite (226 tests)
 npm run test:baseline      # Core ChemFlow tests
 npm run test:property      # Property-based tests
 npm run test:validation    # NIST validation tests
@@ -194,7 +221,8 @@ chemflow-/
 │   ├── sdk/                  # Embeddable JS SDK, Python & Excel bridges
 │   └── domains/              # 10 ASURA 2.0 engineering domains
 ├── tests/                    # Unit, property, NIST, interop & smoke tests
-└── docs/                     # API spec, user guide, tutorials, FAQ
+├── docs/                     # API spec, user guide, tutorials, FAQ, screenshot
+└── .github/workflows/ci.yml  # CI: npm test on Linux + Windows, Node 20 + 22, lint
 ```
 
 ---
