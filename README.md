@@ -6,7 +6,7 @@ Open-source, zero-dependency **chemical process simulation engine** built with N
 
 > **Version:** `14.0.0` · **License:** MIT · **Runtime:** Node.js 20+ (Node.js 22 recommended, built-ins only — zero external npm dependencies) · **Tests:** 226/226 passing
 
-**Case study:** [How I built and verified ChemFlow Studio](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/chemflow) · **Portfolio:** [harshdeep-singh-portfolio-3kr3fa.freebuff.site](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/) · **Live website:** [chemflow-studio-live-gx086o.freebuff.site](https://chemflow-studio-live-gx086o.freebuff.site/) · **Live simulator (browser):** [Open the simulator](https://chemflow-studio-live-gx086o.freebuff.site/simulator.html) · **Windows installer:** [v14.0.0 release](https://github.com/harshdeepsingh84396-blip/chemflow-/releases/tag/v14.0.0)
+**Case study:** [How I built and verified ChemFlow Studio](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/chemflow) · **Portfolio:** [harshdeep-singh-portfolio-3kr3fa.freebuff.site](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/) · **Live website:** [chemflow-studio-live-gx086o.freebuff.site](https://chemflow-studio-live-gx086o.freebuff.site/) · **Live simulator (browser):** [Open the simulator](https://chemflow-studio-live-gx086o.freebuff.site/simulator.html) · **Windows installer:** [v14.0.0 release](https://github.com/harshdeepsingh84396-blip/chemflow/releases/tag/v14.0.0)
 
 ---
 
@@ -86,8 +86,8 @@ git --version
 **Step 1 — Clone the repository**
 
 ```bash
-git clone https://github.com/harshdeepsingh84396-blip/chemflow-.git
-cd chemflow-
+git clone https://github.com/harshdeepsingh84396-blip/chemflow.git
+cd chemflow
 ```
 
 **Step 2 — Verify dependencies**
@@ -134,7 +134,7 @@ ChemFlow_QuickStart.bat
 
 This checks Node.js, starts the server, and helps launch the local dashboard automatically.
 
-Or download the standalone Windows installer (no Node.js install required) from the [v14.0.0 GitHub Release](https://github.com/harshdeepsingh84396-blip/chemflow-/releases/tag/v14.0.0): `ChemFlow-ASURA2-Setup.exe`.
+Or download the standalone Windows installer (no Node.js install required) from the [v14.0.0 GitHub Release](https://github.com/harshdeepsingh84396-blip/chemflow/releases/tag/v14.0.0): `ChemFlow-Studio-Setup.exe`.
 
 ---
 
@@ -142,10 +142,10 @@ Or download the standalone Windows installer (no Node.js install required) from 
 
 ```bash
 # Build the container image
-docker build -t chemflow-asura2 .
+docker build -t chemflow-studio .
 
 # Run the server (exposes port 8080)
-docker run -p 8080:8080 chemflow-asura2
+docker run -p 8080:8080 chemflow-studio
 ```
 
 Then open `http://127.0.0.1:8080`.
@@ -191,7 +191,7 @@ npm run test:hardening     # Hardening checks
 ## 📁 Project Structure
 
 ```text
-chemflow-/
+chemflow/
 ├── server.mjs                # Zero-dependency HTTP server & REST API
 ├── cli.mjs                   # CLI demo runner
 ├── package.json              # ESM config (v14.0.0, zero external deps)
