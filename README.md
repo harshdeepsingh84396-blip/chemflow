@@ -107,6 +107,8 @@ ChemFlow_QuickStart.bat
 
 This checks Node.js, starts the server, and helps launch the local dashboard automatically.
 
+Or download the standalone Windows installer (no Node.js install required) from the [v14.0.0 GitHub Release](https://github.com/harshdeepsingh84396-blip/chemflow-/releases/tag/v14.0.0): `ChemFlow-ASURA2-Setup.exe`.
+
 ---
 
 ### Option 3: Run with Docker
