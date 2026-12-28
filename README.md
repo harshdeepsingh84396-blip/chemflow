@@ -6,7 +6,7 @@ Open-source, zero-dependency **chemical process simulation engine** built with N
 
 > **Version:** `14.0.0` · **License:** MIT · **Runtime:** Node.js 20+ (Node.js 22 recommended, built-ins only — zero external npm dependencies) · **Tests:** 226/226 passing
 
-**Case study:** [How I built and verified ChemFlow Studio](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/chemflow) · **Portfolio:** [harshdeep-singh-portfolio-3kr3fa.freebuff.site](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/) · **Windows installer:** [v14.0.0 release](https://github.com/harshdeepsingh84396-blip/chemflow-/releases/tag/v14.0.0)
+**Case study:** [How I built and verified ChemFlow Studio](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/chemflow) · **Portfolio:** [harshdeep-singh-portfolio-3kr3fa.freebuff.site](https://harshdeep-singh-portfolio-3kr3fa.freebuff.site/) · **Live website:** [chemflow-studio-live-gx086o.freebuff.site](https://chemflow-studio-live-gx086o.freebuff.site/) · **Live simulator (browser):** [Open the simulator](https://chemflow-studio-live-gx086o.freebuff.site/simulator.html) · **Windows installer:** [v14.0.0 release](https://github.com/harshdeepsingh84396-blip/chemflow-/releases/tag/v14.0.0)
 
 ---
 
