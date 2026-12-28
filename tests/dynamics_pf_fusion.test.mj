@@ -1,0 +1,330 @@
+// Dynamic flowsheet pressure-flow fusion tests
+// Tests for the fused pressure-flow network + controller integration
+// Zero-dependency pure ESM Node 22
+
+import { describe, it, expect, beforeEach, afterEach } from 'node:test';
+import { DYNAMIC_FLOWSHEET_FUSION, runPressureFlowTransient, validatePressureFlowConfig, isPressureFlowConfig } from '../dynamics/dynamic_flowsheet_fusion.mjs';
+
+describe('Dynamic Flowsheet Fusion - Pressure-Flow Transient', () => {
+  describe('runPressureFlowTransient', () => {
+    it('should simulate simple pressure-driven flow with controller', async () => {
+      const config = {
+        nodes: [
+          { id: 'V-1', initialPressurePa: 600000, volumeM3: 1.0 }, // 6 bar vessel
+          { id: 'V-2', initialPressurePa: 101325, volumeM3: 0.5 }  // 1 bar receiver
+        ],
+        valves: [
+          {
+            id: 'FCV-1',
+            nodeIn: 'V-1',
+            nodeOut: 'V-2',
+            flowAreaM2: 0.001,
+            maxFlowRateKgS: 5.0,
+            flowCoeffCd: 0.8
+          }
+        ],
+        controllers: [
+          {
+            id: 'CTRL-1',
+            controlledVariable: 'pressure',
+            controlledNode: 'V-2',
+            setpoint: 300000, // 3 bar setpoint
+            gain: 0.5,
+            resetWindup: 100,
+            sampleTime: 1.0
+          }
+        ],
+        tFinal: 30,
+        dt: 1.0
+      };
+
+      const result = await runPressureFlowTransient(config);
+      
+      // Verify result structure
+      expect(result).toBeDefined();
+      expect(result.t).toBeDefined();
+      expect(result.t.length).toBeGreaterThan(0);
+      expect(result.nodePressurePa).toBeDefined();
+      expect(result.valveFlowRateKgS).toBeDefined();
+      expect(result.controllerOutputs).toBeDefined();
+      expect(result.summary).toBeDefined();
+      expect(typeof result.summary.converged).toBe('boolean');
+      expect(result.summary.finalResiduals).toBeDefined();
+    });
+
+    it('should maintain backward compatibility with default options', async () => {
+      const config = {
+        nodes: [
+          { id: 'V-1', initialPressurePa: 600000, volumeM3: 1.0 }
+        ],
+        valves: [
+          {
+            id: 'FCV-1',
+            nodeIn: 'V-1',
+            nodeOut: 'V-1', // Self-loop, no flow
+            flowAreaM2: 0.001,
+            maxFlowRateKgS: 1.0
+          }
+        ],
+        controllers: [],
+        tFinal: 10,
+        dt: 1.0
+      };
+
+      const result = await runPressureFlowTransient(config);
+      
+      // Should complete without error
+      expect(result).toBeDefined();
+      expect(result.summary).toBeDefined();
+      expect(result.summary.totalSteps).toBeGreaterThan(0);
+    });
+
+    it('should converge when controller drives pressure to setpoint', async () => {
+      const config = {
+        nodes: [
+          { id: 'V-1', initialPressurePa: 600000, volumeM3: 2.0 }
+        ],
+        valves: [
+          {
+            id: 'FCV-1',
+            nodeIn: 'V-1',
+            nodeOut: 'V-1',
+            flowAreaM2: 0.0005,
+            maxFlowRateKgS: 3.0
+          }
+        ],
+        controllers: [
+          {
+            id: 'CTRL-1',
+            controlledVariable: 'pressure',
+            controlledNode: 'V-1',
+            setpoint: 101325, // 1 bar setpoint
+            gain: 2.0,
+            resetWindup: 50
+          }
+        ],
+        tFinal: 60,
+        dt: 1.0
+      };
+
+      const result = await runPressureFlowTransient(config);
+      
+      // Should converge toward setpoint
+      expect(result.summary.converged).toBe(true);
+      // Final pressure should be near setpoint
+      const finalPressure = result.nodePressurePa[result.nodePressurePa.length - 1].pressurePa['V-1'];
+      expect(finalPressure).toBeCloseTo(101325, -1); // Within ~10%
+    });
+
+    it('should handle multi-controller scenario', async () => {
+      const config = {
+        nodes: [
+          { id: 'V-1', initialPressurePa: 500000, volumeM3: 1.5 }
+        ],
+        valves: [
+          {
+            id: 'FCV-1',
+            nodeIn: 'V-1',
+            nodeOut: 'V-1',
+            flowAreaM2: 0.001,
+            maxFlowRateKgS: 5.0
+          },
+          {
+            id: 'FCV-2',
+            nodeIn: 'V-1',
+            nodeOut: 'V-1',
+            flowAreaM2: 0.0008,
+            maxFlowRateKgS: 3.0
+          }
+        ],
+        controllers: [
+          {
+            id: 'CTRL-1',
+            controlledVariable: 'pressure',
+            controlledNode: 'V-1',
+            setpoint: 300000,
+            gain: 1.0,
+            resetWindup: 100
+          },
+          {
+            id: 'CTRL-2',
+            controlledVariable: 'flowRate',
+            controlledNode: 'V-1',
+            setpoint: 2.0, // kg/s
+            gain: 0.8,
+            resetWindup: 50
+          }
+        ],
+        tFinal: 45,
+        dt: 1.0
+      };
+
+      const result = await runPressureFlowTransient(config);
+      
+      // Should complete and provide results
+      expect(result).toBeDefined();
+      expect(result.summary.totalSteps).toBeGreaterThan(0);
+      expect(result.summary.finalResiduals).toBeDefined();
+    });
+  });
+
+  describe('validatePressureFlowConfig', () => {
+    it('should validate valid config', () => {
+      const validConfig = {
+        nodes: [
+          { id: 'V-1', initialPressurePa: 600000, volumeM3: 1.0 }
+        ],
+        valves: [
+          {
+            id: 'FCV-1',
+            nodeIn: 'V-1',
+            nodeOut: 'V-1',
+            flowAreaM2: 0.001
+          }
+        ],
+        controllers: []
+      };
+
+      const result = validatePressureFlowConfig(validConfig);
+      expect(result.valid).toBe(true);
+      expect(result.errors).toHaveLength(0);
+    });
+
+    it('should reject config missing nodes', () => {
+      const invalidConfig = {
+        valves: [
+          {
+            id: 'FCV-1',
+            nodeIn: 'V-1',
+            nodeOut: 'V-1',
+            flowAreaM2: 0.001
+          }
+        ]
+      };
+
+      const result = validatePressureFlowConfig(invalidConfig);
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain('pressureFlow.nodes must be a non-empty array');
+    });
+
+    it('should reject config missing valves', () => {
+      const invalidConfig = {
+        nodes: [
+          { id: 'V-1', initialPressurePa: 600000, volumeM3: 1.0 }
+        ]
+      };
+
+      const result = validatePressureFlowConfig(invalidConfig);
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain('pressureFlow.valves must be a non-empty array');
+    });
+
+    it('should reject config missing node ID', () => {
+      const invalidConfig = {
+        nodes: [
+          { initialPressurePa: 600000, volumeM3: 1.0 } // Missing id
+        ],
+        valves: [
+          {
+            id: 'FCV-1',
+            nodeIn: 'V-1',
+            nodeOut: 'V-1',
+            flowAreaM2: 0.001
+          }
+        ]
+      };
+
+      const result = validatePressureFlowConfig(invalidConfig);
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain('pressureFlow.nodes\\[0\\].id is required');
+    });
+
+    it('should reject config missing valve nodeIn', () => {
+      const invalidConfig = {
+        nodes: [
+          { id: 'V-1', initialPressurePa: 600000, volumeM3: 1.0 }
+        ],
+        valves: [
+          {
+            id: 'FCV-1',
+            nodeOut: 'V-1', // Missing nodeIn
+            flowAreaM2: 0.001
+          }
+        ]
+      };
+
+      const result = validatePressureFlowConfig(invalidConfig);
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain('pressureFlow.valves\\[0\\].nodeIn is required');
+    });
+  });
+
+  describe('isPressureFlowConfig', () => {
+    it('should return true for valid pressure flow config', () => {
+      const config = {
+        nodes: [{ id: 'V-1', initialPressurePa: 600000, volumeM3: 1.0 }],
+        valves: [{ id: 'FCV-1', nodeIn: 'V-1', nodeOut: 'V-1', flowAreaM2: 0.001 }]
+      };
+
+      expect(isPressureFlowConfig(config)).toBe(true);
+    });
+
+    it('should return false for non-pressure-flow config', () => {
+      expect(isPressureFlowConfig({})).toBe(false);
+      expect(isPressureFlowConfig({ nodes: [] })).toBe(false);
+      expect(isPressureFlowConfig({ valves: [] })).toBe(false);
+    });
+  });
+});
+
+// Integration test: fuse pressure-flow with dynamic flowsheet
+describe('Dynamic Flowsheet Fusion Integration', () => {
+  it('should extend createDynamicFlowsheet with pressureFlow option', async () => {
+    // This test verifies the extension function signature
+    const originalCreate = async (units: any, connections: any, options?: any) => ({
+      units,
+      options,
+      result: 'backward_compat'
+    });
+
+    const extended = DYNAMIC_FLOWSHEET_FUSION.extendCreateDynamicFlowsheet(originalCreate);
+    
+    // Test with no pressure flow options - should call original
+    const result1 = await extended([{ id: 'R-1' }], [/* connections */], {});
+    expect(result1.result).toBe('backward_compat');
+    
+    // Test with pressureFlow option
+    const result2 = await extended(
+      [{ id: 'R-1' }],
+      [],
+      {
+        pressureFlow: {
+          nodes: [{ id: 'pf_node', initialPressurePa: 600000, volumeM3: 1.0 }],
+          valves: [{ id: 'pf_valve', nodeIn: 'pf_node', nodeOut: 'pf_node', flowAreaM2: 0.001 }]
+        },
+        couplePressureFlow: true
+      }
+    );
+    expect(result2).toBeDefined();
+  });
+
+  it('should document pressureFlowMap interface', () => {
+    const pressureFlowMap = [
+      {
+        unitId: 'R-1',
+        pressureNode: 'V-1',
+        flowValve: 'FCV-1',
+        pressureConversion: (pa: number) => pa / 100000, // Pa -> bar
+        flowConversion: (kgS: number) => kgS * 3600, // kg/s -> kg/hr
+        driveValveFromController: true
+      }
+    ];
+    
+    expect(pressureFlowMap).toHaveLength(1);
+    expect(pressureFlowMap[0]).toHaveProperty('unitId');
+    expect(pressureFlowMap[0]).toHaveProperty('pressureNode');
+    expect(pressureFlowMap[0]).toHaveProperty('flowValve');
+    expect(typeof pressureFlowMap[0].pressureConversion).toBe('function');
+    expect(typeof pressureFlowMap[0].flowConversion).toBe('function');
+  });
+});

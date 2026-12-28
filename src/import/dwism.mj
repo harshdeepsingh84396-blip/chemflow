@@ -1,0 +1,273 @@
+/**
+ * DWSIM Import Filter for ChemFlow
+ * Translates DWSIM file formats (DWG, INP, XTES) into ChemFlow-compatible JSON.
+ */
+
+const UNIT_MAP = {
+  HEX: 'heat-exchanger',
+  DIST: 'column',
+  FRACTION: 'fractionator',
+  REACTOR: 'reactor',
+  MIXER: 'mixer',
+  SEPARATOR: 'separator',
+  PUMP: 'pipe-flow',
+  COMP: 'compressor'
+};
+
+const UNIT_DEFAULTS = {
+  'heat-exchanger': (u) => ({
+    type: 'heat-exchanger',
+    streams: u.streamIDs || [],
+    duty: u.duty || 0,
+    flowArrangement: u.flowArrangement || 'counter-current',
+    notes: 'Partially converted from DWSIM HEX — verify design parameters'
+  }),
+  column: (u) => ({
+    type: 'column',
+    components: u.components || [],
+    stages: u.stages || 10,
+    refluxRatio: u.refluxRatio || 1.0,
+    pressure: u.pressure || 1.0,
+    notes: 'Partially converted from DWSIM column — use ChemFlow native column design for rigorous simulation'
+  }),
+  mixer: (u) => ({
+    type: 'mixer',
+    inletStreams: u.inletStreams || [],
+    outletStream: u.outletStream || '',
+    notes: 'Partially converted from DWSIM mixer — verify mixing assumptions'
+  }),
+  separator: (u) => ({
+    type: 'separator',
+    inletStream: u.inletStream || '',
+    outletStreams: u.outletStreams || [],
+    separation: u.separatorType || 'flash',
+    notes: 'Partially converted from DWSIM separator — use ChemFlow native separator for equilibrium calculations'
+  }),
+  'pipe-flow': (u, chemType) => ({
+    type: chemType,
+    flowRate: u.flowRate || 0,
+    pressure: u.pressure || 1.0,
+    notes: `Converted from DWSIM ${u.type}`
+  }),
+  compressor: (u, chemType) => ({
+    type: chemType,
+    flowRate: u.flowRate || 0,
+    pressure: u.pressure || 1.0,
+    notes: `Converted from DWSIM ${u.type}`
+  })
+};
+
+function mapStream(stream, defaultName, includeNotes = false) {
+  const mapped = {
+    id: stream.id || '',
+    name: stream.name || defaultName,
+    temperature: stream.temperature || 25,
+    pressure: stream.pressure || 1.0,
+    flowRate: stream.flowRate || 0,
+    composition: stream.composition || {},
+    phase: stream.phase || 'liquid'
+  };
+  if (includeNotes) mapped.notes = 'Converted from DWSIM stream — verify property estimates';
+  return mapped;
+}
+
+function parsePipeParams(parts) {
+  return parts.reduce((acc, param, i) => {
+    acc[`param${i}`] = param;
+    return acc;
+  }, {});
+}
+
+function parsePipeRow(section, line) {
+  const parts = line.split('|');
+  if (parts.length < 2) return null;
+  if (section === 'UNITS') return { key: 'units', value: { type: parts[0], name: parts[1], parameters: parsePipeParams(parts.slice(2)) } };
+  if (section === 'STREAMS') return { key: 'streams', value: { name: parts[0], parameters: parsePipeParams(parts.slice(1)) } };
+  if (section === 'CONNECTIONS') return { key: 'connections', value: { from: parts[0], to: parts[1], parameters: parsePipeParams(parts.slice(2)) } };
+  return null;
+}
+
+async function importDWSIM(filePath) {
+  const fs = require('fs');
+  const ext = filePath.substring(filePath.lastIndexOf('.')).toLowerCase();
+
+  if (ext === '.dwxmz' || ext === '.xml' || ext === '.dwxm') {
+    const { importDWSIM: importDWSIMXml } = await import('./dwsim_xml.mjs');
+    return importDWSIMXml(filePath, ext);
+  }
+
+  const content = fs.readFileSync(filePath, 'utf-8');
+  const handlers = { '.dwg': importDWG, '.inp': importINP, '.xtes': importXTES };
+  if (!handlers[ext]) throw new Error(`Unsupported DWSIM file format: ${ext}`);
+  return handlers[ext](content);
+}
+
+function importDWG(content) {
+  const result = { streams: [], units: [], connections: [], warnings: [] };
+  let data;
+  try {
+    data = JSON.parse(content);
+  } catch (e) {
+    data = parseLegacyDWG(content);
+  }
+
+  if (!data) {
+    result.warnings.push('Could not parse DWG file - empty or corrupted');
+    return result;
+  }
+
+  if (Array.isArray(data.units)) {
+    data.units.forEach((dwsimUnit) => {
+      const chemType = UNIT_MAP[dwsimUnit.type] || 'pipe-flow';
+      const builder = UNIT_DEFAULTS[chemType];
+      const unitData = builder
+        ? builder(dwsimUnit, chemType)
+        : { type: chemType, rawData: dwsimUnit, notes: `Converted from DWSIM ${dwsimUnit.type} — manual review recommended` };
+
+      result.units.push({ ...unitData, dwsimType: dwsimUnit.type, dwsimTags: dwsimUnit.tags || [] });
+    });
+  }
+
+  if (Array.isArray(data.streams)) {
+    data.streams.forEach((s) => result.streams.push(mapStream(s, 'Stream from DWSIM', true)));
+  }
+
+  if (Array.isArray(data.connections)) {
+    data.connections.forEach((conn) => {
+      result.connections.push({
+        from: conn.from || '',
+        to: conn.to || '',
+        type: conn.type || 'stream',
+        flowRate: conn.flowRate,
+        notes: 'Connection converted from DWSIM — verify flow rates'
+      });
+    });
+  }
+
+  result.fallbacks = {
+    vleModels: 'DWSIM NRTL/UNIQUAC/EOS models not fully translatable — use ChemFlow native VLE models',
+    thermoData: 'DWSIM thermodynamic data may need re-entry via ChemFlow component database',
+    unitOperations: 'Advanced unit ops (extractors, absorbers, pumps with NPSH) not automatically converted',
+    propertyMethods: 'Activity coefficients, fugacity coefficients require ChemFlow native specification'
+  };
+
+  return result;
+}
+
+function importINP(content) {
+  const result = { parameters: {}, units: [], warnings: [] };
+
+  content.split('\n').forEach((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return;
+    const match = trimmed.match(/^(\w+)\s*=\s*(.+)$/);
+    if (!match) return;
+    const [, key, value] = match;
+    const numValue = parseFloat(value);
+    result.parameters[key] = !isNaN(numValue) ? numValue : value.replace(/['"]/g, '');
+  });
+
+  if (content.includes('[') && content.includes(']')) {
+    const sections = extractSections(content);
+    if (sections.units) {
+      sections.units.forEach((unit) => {
+        result.units.push({
+          type: unit.type || 'pipe-flow',
+          parameters: unit.parameters || {},
+          notes: 'INP unit — manual configuration recommended'
+        });
+      });
+    }
+  }
+
+  result.warnings.push('INP import: parameters extracted; unit operations may need manual setup in ChemFlow');
+  return result;
+}
+
+function importXTES(content) {
+  const result = { streams: [], snapshots: [], warnings: [] };
+  let data;
+  try {
+    data = JSON.parse(content);
+  } catch (e) {
+    data = parseLegacyXTES(content);
+  }
+
+  if (!data) {
+    result.warnings.push('Could not parse XTES file');
+    return result;
+  }
+
+  if (Array.isArray(data.snapshots)) {
+    data.snapshots.forEach((snap, i) => {
+      result.snapshots.push({
+        time: snap.time || i,
+        streams: snap.streams || [],
+        temperatures: snap.temperatures || {},
+        pressures: snap.pressures || {},
+        flowRates: snap.flowRates || {},
+        notes: `XTES snapshot ${i + 1}`
+      });
+    });
+  }
+
+  if (Array.isArray(data.streams)) {
+    data.streams.forEach((s) => result.streams.push(mapStream(s, 'Stream from XTES', false)));
+  }
+
+  result.warnings.push('XTES import: time-series data extracted — re-run simulation in ChemFlow for full results');
+  return result;
+}
+
+function parseLegacyDWG(content) {
+  const result = { units: [], streams: [], connections: [] };
+  let currentSection = null;
+
+  content.split('\n').forEach((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      currentSection = trimmed.slice(1, -1);
+      return;
+    }
+    const parsed = parsePipeRow(currentSection, trimmed);
+    if (parsed) result[parsed.key].push(parsed.value);
+  });
+
+  return result;
+}
+
+function parseLegacyXTES(content) {
+  const result = { snapshots: [], streams: [] };
+  content.split('\n').forEach((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || (trimmed.startsWith('[') && trimmed.endsWith(']'))) return;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx > 0) {
+      result.streams.push({ [trimmed.slice(0, eqIdx).trim()]: trimmed.slice(eqIdx + 1).trim() });
+    }
+  });
+  return result;
+}
+
+function extractSections(content) {
+  const result = {};
+  let currentSection = null;
+  content.split('\n').forEach((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      currentSection = trimmed.slice(1, -1);
+      if (!result[currentSection]) result[currentSection] = [];
+      return;
+    }
+    if (currentSection) result[currentSection].push(trimmed);
+  });
+  return result;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { importDWSIM, importDWG, importINP, importXTES, parseLegacyDWG, parseLegacyXTES, extractSections };
+} else {
+  window.importDWSIM = importDWSIM;
+}

@@ -2,7 +2,7 @@
 
 Open-source, zero-dependency **chemical process simulation engine** built with Node.js (ESM) — featuring rigorous thermodynamics, unit operations, dynamic simulation, heat/water integration, economics, safety & compliance, interoperability, AI-assisted workflows, and an interactive web dashboard.
 
-> **Version:** `14.0.0` · **License:** MIT · **Runtime:** Node.js 18+ (built-ins only, zero external npm dependencies)
+> **Version:** `14.0.0` · **License:** MIT · **Runtime:** Node.js 18+ (Node.js 22 recommended, built-ins only — zero external npm dependencies)
 
 ---
 
@@ -14,7 +14,7 @@ Open-source, zero-dependency **chemical process simulation engine** built with N
   - Advanced models: IAPWS-IF97 steam tables, PC-SAFT, Pitzer electrolytes, petroleum assays, cryogenic `Psat`, Rachford-Rice flash
 - **Unit Operations & Rigorous Distillation**
   - Core & specialty units: Heater, Cooler, Pump, Compressor, Valve, Heat Exchanger, Mixer, Reactor, Separator, Evaporator, Centrifuge, Spray Dryer, Crusher
-  - Rigorous MESH distillation, rate-based distillation, McCabe-Thiele & shortcut methods, equipment sizing (`Fair` flooding, LMTD, NPSH, ASME wall thickness)
+  - Rigorous MESH distillation, rate-based distillation, McCabe-Thiele & shortcut methods, equipment sizing (Fair flooding, LMTD, NPSH, ASME wall thickness)
 - **Dynamic Simulation & Control**
   - RK4 transient flowsheet solver, pressure-flow dynamics, reactor transients, relief/blowdown dynamics, PID controllers & step-response analysis
 - **Process Integration & Optimization**
@@ -37,24 +37,192 @@ Open-source, zero-dependency **chemical process simulation engine** built with N
 
 ---
 
-## 🚀 Quick Start
-# Run the demo plant, HEN/WEN, and optimization in CLI
-npm run demo
+## 🛠️ Full Installation Guide
 
-# Start the HTTP server and web dashboard
-npm start
-# Open http://127.0.0.1:3000
+### Prerequisites
 
-# Run the test suite
+- **[Node.js](https://nodejs.org/)** `18+` (recommended: **Node.js 22 LTS**)
+- **[Git](https://git-scm.com/)**
+- *(Optional)* **[Docker](https://www.docker.com/)** if you prefer running in a container
+
+Verify your installation:
+
+```bash
+node -v    # should print v18.x or higher (v22.x recommended)
+git --version
+```
+
+---
+
+### Option 1: Install from GitHub (Windows / macOS / Linux)
+
+**Step 1 — Clone the repository**
+
+```bash
+git clone https://github.com/harshdeepsingh84396-blip/chemflow-.git
+cd chemflow-
+```
+
+**Step 2 — Verify dependencies**
+
+No `npm install` is required! ChemFlow Studio + ASURA 2.0 uses **Node.js built-in modules only** (zero external npm dependencies).
+
+**Step 3 — Run the test suite (optional check)**
+
+```bash
 npm test
 ```
 
-### Other Test Scripts
+**Step 4 — Run the CLI demo**
 
 ```bash
+npm run demo
+```
+
+**Step 5 — Start the web server & dashboard**
+
+```bash
+npm start
+```
+
+Wait until you see the server listening message, then open your browser to:
+
+- **Main Dashboard:** `http://127.0.0.1:3000` (or the port shown in your terminal, e.g. `8080`)
+- **Flowsheet Editor:** `http://127.0.0.1:3000/flowsheet_editor.html`
+- **Workbench:** `http://127.0.0.1:3000/workbench.html`
+- **3D Viewer:** `http://127.0.0.1:3000/viewer3d.html`
+- **API Health Check:** `http://127.0.0.1:3000/api/health`
+
+To stop the server, press `Ctrl + C` in the terminal.
+
+---
+
+### Option 2: Quick Start on Windows
+
+If you cloned the repository on Windows, you can simply double-click:
+
+```text
+ChemFlow_QuickStart.bat
+```
+
+This checks Node.js, starts the server, and helps launch the local dashboard automatically.
+
+*(For a standalone Windows installer, check the repository's **Releases** tab if a prebuilt `ChemFlow-ASURA2-Setup.exe` release asset is published.)*
+
+---
+
+### Option 3: Run with Docker
+
+```bash
+# Build the container image
+docker build -t chemflow-asura2 .
+
+# Run the server (exposes port 8080)
+docker run -p 8080:8080 chemflow-asura2
+```
+
+Then open `http://127.0.0.1:8080`.
+
+---
+
+### Option 4: (Optional) Connect an AI Gateway
+
+ChemFlow works **100% offline** using built-in rule-based fallbacks. If you also want live LLM assistance, set these environment variables before running `npm start`:
+
+```powershell
+# PowerShell (Windows)
+$env:AI_GATEWAY_URL = "http://127.0.0.1:24180"
+$env:AI_MODEL = "deepseek-v4.1-flash-free"
+npm start
+```
+
+```bash
+# Bash (macOS / Linux)
+export AI_GATEWAY_URL="http://127.0.0.1:24180"
+export AI_MODEL="deepseek-v4.1-flash-free"
+npm start
+```
+
+---
+
+## 🧪 Available Commands
+
+```bash
+npm start                  # Start HTTP server & web dashboard
+npm run demo               # Run CLI demo plant + HEN/WEN + optimization
+npm test                   # Run the full test suite
 npm run test:baseline      # Core ChemFlow tests
 npm run test:property      # Property-based tests
 npm run test:validation    # NIST validation tests
 npm run test:asura2        # 10 ASURA 2.0 domains & interop tests
 npm run test:bottlenecks   # Bottleneck resolution & enhancement tests
-npm run test:hardening     # Hardening checks 
+npm run test:hardening     # Hardening checks
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+chemflow-/
+├── server.mjs                # Zero-dependency HTTP server & REST API
+├── cli.mjs                   # CLI demo runner
+├── package.json              # ESM config (v14.0.0, zero external deps)
+├── ChemFlow_QuickStart.bat   # Windows one-click launcher
+├── Dockerfile                # Container build
+├── cloudrun.yaml             # Cloud Run deployment config
+├── public/
+│   ├── dashboard.html        # Executive KPI dashboard
+│   ├── flowsheet_editor.html # Interactive flowsheet editor
+│   ├── workbench.html        # Multi-domain workbench
+│   ├── viewer3d.html         # 3D plant viewer
+│   ├── index.html            # Classic single-page dashboard
+│   └── theme.css             # Shared styling
+├── src/
+│   ├── index.mjs             # Public API barrel export
+│   ├── thermo.mjs            # 183-component DB, EOS, flash
+│   ├── thermo/               # Advanced thermo, IAPWS-IF97, petroleum assays
+│   ├── units.mjs             # Unit operation models
+│   ├── dynamics/             # RK4 flowsheet, pressure-flow, relief/blowdown
+│   ├── sizing/               # Equipment sizing & column hydraulics
+│   ├── economics.mjs         # NPV, IRR, MACRS, TAC, CO₂e costing
+│   ├── hen.mjs               # Pinch analysis, HEN & water network
+│   ├── optimize.mjs          # Optimization & Pareto front
+│   ├── safety/ & compliance/ # HAZOP/SIL, API 521 / REACH
+│   ├── import/ & interop/    # DWSIM, HYSYS, CAPE-OPEN
+│   ├── plugins/              # Modular thermo, units, economics, server routes
+│   ├── sdk/                  # Embeddable JS SDK, Python & Excel bridges
+│   └── domains/              # 10 ASURA 2.0 engineering domains
+├── tests/                    # Unit, property, NIST, interop & smoke tests
+└── docs/                     # API spec, user guide, tutorials, FAQ
+```
+
+---
+
+## 🔌 Main API Endpoints
+
+| Domain | Endpoints |
+|---|---|
+| **System** | `GET /api/health`, `GET /api/plant`, `GET/POST /api/cases` |
+| **Thermodynamics** | `/api/thermo/components`, `/api/thermo/activity`, `/api/thermo/advanced`, `/api/thermo/assay` |
+| **Simulation & Sizing** | `/api/solve/flowsheet`, `/api/distillation/mesh`, `/api/size`, `/api/size/:equipment` |
+| **Dynamics & Control** | `/api/dynamics/transient`, `/api/dynamics/flowsheet`, `/api/dynamics/pressure-flow`, `/api/control`, `/api/step-response` |
+| **Integration & Optimization** | `/api/hen`, `/api/water`, `/api/optimize`, `/api/pareto`, `/api/uq` |
+| **Economics & Sustainability** | `/api/economics`, `/api/real-options`, `/api/lca`, `/api/circular`, `/api/safety` |
+| **Interop** | `/api/import/dwsim`, `/api/export/dwsim`, `/api/import/hysys`, `/api/export/hysys`, `/api/cape-open/*` |
+| **AI Assistant** | `/api/ai/status`, `/api/ai/chat`, `/api/ai/suggest`, `/api/ai/build`, `/api/ai/optimize`, `/api/ai/acceptance` |
+| **ASURA 2.0 Domains** | `/api/asura2/domains`, `/api/asura2/convert`, `/api/asura2/flowsheet`, `/api/asura2/benchmarks` |
+
+---
+
+## ❓ Troubleshooting
+
+- **Port already in use:** Set a custom port with `$env:PORT = 3001; npm start` (PowerShell) or `PORT=3001 npm start` (macOS/Linux).
+- **Module syntax errors:** Make sure you are running **Node.js 18+** (`node -v`). This project uses ES modules (`"type": "module"`).
+- **AI endpoints return `local-rules`:** Expected when no AI gateway is running locally — the simulation engine still works offline.
+
+---
+
+## License
+
+Licensed under the MIT License.

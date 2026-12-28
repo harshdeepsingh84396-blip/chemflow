@@ -1,0 +1,240 @@
+/**
+ * ASURA 2.0: Expanded Engineering Domains
+ * Phase 3: Pharmaceutical Manufacturing Domain
+ * ~60k tokens, 6 weeks
+ * Expands ChemFlow into pharmaceutical manufacturing domain
+ * CIP, purification, tablet compression, pharmacokinetics
+ */
+
+// Pharmaceutical Manufacturing Component Database
+// API excipients, drug molecules, GRAS compounds, and formulation excipients
+
+const PHARMA_COMPONENTS = {
+  // API (Active Pharmaceutical Ingredients)
+  'aspirin': {        // Acetylsalicylic acid
+    Tc: 577.0, Pc: 3.92, omega: 0.627,
+    shomate: {A: 38.41, B: 4.009, C: -1.809, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 180.17, pKa: 3.5, logP: 1.2,
+    nist_ref: 'NIST: Aspirin properties'
+  },
+  'ibuprofen': {     // Ibuprofen
+    Tc: 607.0, Pc: 4.50, omega: 0.554,
+    shomate: {A: 41.60, B: 4.522, C: -1.853, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 206.28, pKa: 4.9, logP: 3.5,
+    nist_ref: 'NIST: Ibuprofen properties'
+  },
+  'acetaminophen': { // Paracetamol
+    Tc: 563.0, Pc: 4.14, omega: 0.563,
+    shomate: {A: 35.32, B: 4.242, C: -1.736, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 151.16, pKa: 9.5, logP: 0.5,
+    nist_ref: 'NIST: Acetaminophen properties'
+  },
+  ' caffeine': {     // Caffeine
+    Tc: 652.0, Pc: 5.94, omega: 0.462,
+    shomate: {A: 31.52, B: 5.008, C: -1.624, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 194.19, pKa: 14.0, logP: -0.1,
+    nist_ref: 'NIST: Caffeine properties'
+  },
+  'penicillin-G': { // Penicillin G
+    Tc: 600.0, Pc: 3.0, omega: 0.450,
+    shomate: {A: 35.00, B: 4.200, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 250, high: 700, unit: 'K'}},
+    mw: 334.39, pKa: 2.5, logP: -1.2,
+    nist_ref: 'NIST: Penicillin G properties'
+  },
+  'amoxicillin': {  // Amoxicillin
+    Tc: 580.0, Pc: 3.20, omega: 0.460,
+    shomate: {A: 34.50, B: 4.100, C: -1.450, D: 0.0, E: 0.0, temp_range: {low: 250, high: 700, unit: 'K'}},
+    mw: 365.41, pKa: 2.8, logP: -1.5,
+    nist_ref: 'NIST: Amoxicillin properties'
+  },
+
+  // Excipients
+  'lactose': {      // Lactose monohydrate
+    Tc: 720.0, Pc: 2.0, omega: 0.550,
+    shomate: {A: 50.00, B: 8.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 800, unit: 'K'}},
+    mw: 360.31, pKa: 4.0, logP: -1.5,
+    nist_ref: 'NIST: Lactose properties'
+  },
+  'microcrystalline_cellulose': { // MCC
+    Tc: 550.0, Pc: 3.5, omega: 0.450,
+    shomate: {A: 33.00, B: 3.800, C: -1.300, D: 0.0, E: 0.0, temp_range: {low: 250, high: 750, unit: 'K'}},
+    mw: 404.32, pKa: 3.0, logP: -2.0,
+    nist_ref: 'NIST: Microcrystalline cellulose properties'
+  },
+  'magnesium_stearate': { // MgSt
+    Tc: 700.0, Pc: 2.5, omega: 0.500,
+    shomate: {A: 45.00, B: 7.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 300, high: 800, unit: 'K'}},
+    mw: 591.24, pKa: -0.5, logP: -3.0,
+    nist_ref: 'NIST: Magnesium stearate properties'
+  },
+  'colloidal_silica': { // Silica colloidal
+    Tc: 500.0, Pc: 4.0, omega: 0.400,
+    shomate: {A: 30.00, B: 3.500, C: -1.200, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 60.08, pKa: 2.0, logP: -2.5,
+    nist_ref: 'NIST: Colloidal silica properties'
+  },
+  'talc': {         // Talc
+    Tc: 720.0, Pc: 2.0, omega: 0.500,
+    shomate: {A: 48.00, B: 8.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 800, unit: 'K'}},
+    mw: 372.63, pKa: -1.0, logP: -3.5,
+    nist_ref: 'NIST: Talc properties'
+  },
+
+  // Solvents
+  'water': {       // Water (universal)
+    Tc: 647.09, Pc: 220.64, omega: 0.344,
+    shomate: {A: 30.092, B: 6.8517, C: 6.7989, D: -2.5343, E: 0.082, temp_range: {low: 273.15, high: 373.15, unit: 'K'}},
+    mw: 18.015, pKa: 15.7, logP: -1.4,
+    nist_ref: 'NIST: Water properties'
+  },
+  'ethanol': {     // Ethanol
+    Tc: 516.30, Pc: 63.80, omega: 0.638,
+    shomate: {A: 27.85, B: 6.09, C: 2.88, D: -2.70, E: 0.0, temp_range: {low: 150, high: 600, unit: 'K'}},
+    mw: 46.07, pKa: 15.9, logP: -0.32,
+    nist_ref: 'NIST: Ethanol properties'
+  },
+  'purified_water': { // Water for injection
+    Tc: 647.09, Pc: 220.64, omega: 0.344,
+    shomate: {A: 30.092, B: 6.8517, C: 6.7989, D: -2.5343, E: 0.082, temp_range: {low: 273.15, high: 373.15, unit: 'K'}},
+    mw: 18.015, pKa: 15.7, logP: -1.4,
+    nist_ref: 'USP: Water for Injection'
+  },
+  'propylene_glycol': { // Propylene glycol
+    Tc: 592.0, Pc: 4.65, omega: 0.560,
+    shomate: {A: 32.40, B: 5.800, C: -2.100, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 76.10, pKa: 14.0, logP: -1.2,
+    nist_ref: 'NIST: Propylene glycol properties'
+  },
+  'glycerin': {    // Glycerin
+    Tc: 625.0, Pc: 4.85, omega: 0.633,
+    shomate: {A: 34.00, B: 6.200, C: -2.300, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 92.09, pKa: 14.0, logP: -1.8,
+    nist_ref: 'NIST: Glycerin properties'
+  },
+
+  // Buffers and pH adjusters
+  'sodium_chloride': { // NaCl
+    Tc: 557.0, Pc: 40.0, omega: 0.0,
+    shomate: {A: 23.47, B: 3.212, C: 0.955, D: -0.615, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 58.44, pKa: -1.5, logP: -3.8,
+    nist_ref: 'NIST: Sodium chloride properties'
+  },
+  'sodium_hydroxide': { // NaOH
+    Tc: 587.0, Pc: 40.0, omega: 0.0,
+    shomate: {A: 28.00, B: 3.500, C: 1.000, D: -0.500, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 40.00, pKa: -1.8, logP: -5.0,
+    nist_ref: 'NIST: Sodium hydroxide properties'
+  },
+  'hydrochloric_acid': { // HCl
+    Tc: 425.0, Pc: 83.0, omega: 0.0,
+    shomate: {A: 20.00, B: 3.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 150, high: 600, unit: 'K'}},
+    mw: 36.46, pKa: -6.3, logP: -4.0,
+    nist_ref: 'NIST: Hydrochloric acid properties'
+  },
+  'sodium_bicarbonate': { // NaHCO3
+    Tc: 575.0, Pc: 42.0, omega: 0.0,
+    shomate: {A: 25.00, B: 3.500, C: 1.200, D: -0.600, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 84.01, pKa: 6.4, logP: -3.5,
+    nist_ref: 'NIST: Sodium bicarbonate properties'
+  },
+
+  // Excipient blends
+  'simethicone': { // Simethicone
+    Tc: 750.0, Pc: 1.8, omega: 0.600,
+    shomate: {A: 55.00, B: 9.000, C: -2.800, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 334.54, pKa: -1.0, logP: -2.0,
+    nist_ref: 'NIST: Simethicone properties'
+  },
+  'poloxamer_188': { // Poloxamer P188
+    Tc: 600.0, Pc: 2.5, omega: 0.550,
+    shomate: {A: 40.00, B: 7.000, C: -2.200, D: 0.0, E: 0.0, temp_range: {low: 250, high: 750, unit: 'K'}},
+    mw: 8400, pKa: 5.0, logP: -1.5,
+    nist_ref: 'NIST: Poloxamer 188 properties'
+  }
+};
+
+// Export pharmaceutical components
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { PHARMA_COMPONENTS };
+} else {
+  window.PHARMA_COMPONENTS = PHARMA_COMPONENTS;
+}
+
+/**
+ * Get pharmaceutical component data
+ * @param {string} name - Component name
+ * @returns {Object} Component data
+ */
+function getPharmaComponent(name) {
+  const key = name.toLowerCase();
+  return PHARMA_COMPONENTS[key] || null;
+}
+
+/**
+ * Calculate dose based on body weight
+ * @param {number} dose_per_kg - Dose in mg/kg
+ * @param {number} weight_kg - Patient weight in kg
+ * @returns {number} Total dose in mg
+ */
+function calculateDose(dose_per_kg, weight_kg) {
+  return dose_per_kg * weight_kg;
+}
+
+/**
+ * Body surface area calculation (Mosteller formula)
+ * @param {number} height_cm - Height in cm
+ * @param {number} weight_kg - Weight in kg
+ * @returns {number} BSA in m²
+ */
+function calculateBSA(height_cm, weight_kg) {
+  return Math.sqrt(height_cm * weight_kg / 3600);
+}
+
+/**
+ * Clearance calculation (Cockcroft-Gault for renal)
+ * @param {number} serum_creatinine - Serum creatinine in mg/dL
+ * @param {number} weight_kg - Patient weight in kg
+ * @param {number} age - Age in years
+ * @param {string} gender - 'male' or 'female'
+ * @returns {number} Creatinine clearance in mL/min
+ */
+function calculateCockcroftGault(serum_creatinine, weight_kg, age, gender) {
+  const gender_factor = gender === 'male' ? 1.0 : 0.85;
+  return ((140 - age) * weight_kg * gender_factor) / (72 * serum_creatinine);
+}
+
+/**
+ * Dosage form content calculation
+ * @param {number} total_weight - Total batch weight in g
+ * @param {number} active_percentage - Active ingredient percentage
+ * @param {number} total_units - Total number of dosage units
+ * @returns {number} Active weight per unit in mg
+ */
+function calculateActivePerUnit(total_weight, active_percentage, total_units) {
+  const active_total = total_weight * (active_percentage / 100);
+  return (active_total * 1000) / total_units; // Convert g to mg
+}
+
+// Export utilities
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { PHARMA_COMPONENTS, getPharmaComponent, calculateDose, calculateBSA, calculateCockcroftGault, calculateActivePerUnit };
+} else {
+  window.getPharmaComponent = getPharmaComponent;
+  window.calculateDose = calculateDose;
+  window.calculateBSA = calculateBSA;
+  window.calculateCockcroftGault = calculateCockcroftGault;
+  window.calculateActivePerUnit = calculateActivePerUnit;
+}
+
+// Quick test
+if (typeof module !== 'undefined' && module.exports) {
+  console.log('Pharma module loaded');
+  console.log('API components:', Object.keys(PHARMA_COMPONENTS).filter(k => k !== 'lactose' && k !== 'mcc' && k !== 'mgst' && k !== 'silica' && k !== 'talc' && k !== 'water' && k !== 'ethanol' && k !== 'pw' && k !== 'pg' && k !== 'gly' && k !== 'na' && k !== 'naoh' && k !== 'hcl' && k !== 'nab' && k !== 'sim' && k !== 'p188').length, 'APIs');
+  console.log('Excipients:', Object.keys(PHARMA_COMPONENTS).filter(k => k === 'lactose' || k === 'mcc' || k === 'mgst' || k === 'silica' || k === 'talc' || k === 'water' || k === 'ethanol' || k === 'pw' || k === 'pg' || k === 'gly' || k === 'na' || k === 'naoh' || k === 'hcl' || k === 'nab' || k === 'sim' || k === 'p188').length);
+  console.log('Dose calculation: 10 mg/kg * 70 kg =', calculateDose(10, 70), 'mg');
+  console.log('BSA 170cm 70kg =', calculateBSA(170, 70).toFixed(2), 'm²');
+  console.log('Cockcroft-Gault:', calculateCockcroftGault(1.2, 70, 45, 'male').toFixed(1), 'mL/min');
+  console.log('Active per unit:', calculateActivePerUnit(500, 2.5, 1000).toFixed(1), 'mg');
+} else {
+  console.log('Browser mode: Pharma available via window.PHARMA_COMPONENTS');
+}

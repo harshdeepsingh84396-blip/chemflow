@@ -1,0 +1,33 @@
+# Cloud Run configuration for ChemFlow Studio
+# Deploy: gcloud run deploy chemflow-studio --image gcr.io/PROJECT_ID/chemflow-studio --region us-central1
+
+runtime: nodejs22
+service: chemflow-studio
+entrypoint: node server.mjs
+
+# Allocate at least 1 vCPU and 256 MB memory for model inference
+memory: 256Mi
+cpu: 1
+
+# Allow unauthenticated invocations (for public trial)
+ingress:
+  - uri: '/*'
+    securityLevel: SECURE_ALLOW_UNKNOWN
+
+# Environment variables
+env:
+  - name: CHEMFLOW_PORT
+    value: '8080'
+  - name: CHEMFLOW_HOST
+    value: '0.0.0.0'
+  - name: NODE_ENV
+    value: 'production'
+
+# Scale to min 1, max 100 instances
+autoscaling:
+  minInstances: 1
+  maxInstances: 100
+  cpuUtilization: 50
+
+# Cloud Run service identity (for NIST/DIPPR API access)
+serviceAccount: chemflow-cloud-run@project.iam.gserviceaccount.com

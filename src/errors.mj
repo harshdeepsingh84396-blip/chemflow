@@ -1,0 +1,351 @@
+// Comprehensive Error Class Hierarchy for ChemFlow ASURA 2.0
+// Provides structured error types, codes, and retryability information
+// Zero-dependency pure ESM Node 22, PowerShell 5.1 compatible
+
+export class ChemFlowError extends Error {
+  constructor(message, code, retryable = false, data = {}) {
+    super(message);
+    this.name = 'ChemFlowError';
+    this.code = code;
+    this.retryable = retryable;
+    this.data = data;
+    this.timestamp = Date.now();
+  }
+}
+
+// ============================================================
+// Error Types by Category
+// ============================================================
+
+// --- Input Validation Errors ---
+export class InvalidInputError extends ChemFlowError {
+  constructor(message, field, value, recoverable = true) {
+    super(message, 'INVALID_INPUT', recoverable);
+    this.field = field;
+    this.value = value;
+  }
+}
+
+export class InvalidCompositionError extends InvalidInputError {
+  constructor(message, total, constraint = 'sum to 1') {
+    super(message, 'INVALID_COMPOSITION', true);
+    this.total = total;
+    this.constraint = constraint;
+  }
+}
+
+export class InvalidParameterError extends InvalidInputError {
+  constructor(message, parameter, min, max) {
+    super(message, 'INVALID_PARAMETER', true);
+    this.parameter = parameter;
+    this.min = min;
+    this.max = max;
+  }
+}
+
+// --- Computation Errors ---
+export class ComputationError extends ChemFlowError {
+  constructor(message, operation, context = {}) {
+    super(message, 'COMPUTATION_ERROR', false);
+    this.operation = operation;
+    this.context = context;
+  }
+}
+
+export class ConvergenceError extends ChemFlowError {
+  constructor(message, finalResidual, tolerance, iteration) {
+    super(message, 'CONVERGENCE_ERROR', true); // retryable - might converge with different params
+    this.finalResidual = finalResidual;
+    this.tolerance = tolerance;
+    this.iteration = iteration;
+  }
+}
+
+export class SingularMatrixError extends ComputationError {
+  constructor(matrixSize, message = 'Singular matrix encountered') {
+    super(message, 'SINGULAR_MATRIX', true);
+    this.matrixSize = matrixSize;
+  }
+}
+
+// --- Thermo-Specific Errors ---
+export class ThermoError extends ChemFlowError {
+  constructor(message, model, phase = 'unknown') {
+    super(message, 'THERMO_ERROR', true);
+    this.model = model;
+    this.phase = phase;
+  }
+}
+
+export class InvalidStateError extends ThermoError {
+  constructor(message, state, model) {
+    super(message, 'INVALID_STATE', true);
+    this.state = state;
+    this.model = model;
+  }
+}
+
+export class UnsupportedModelError extends ThermoError {
+  constructor(model) {
+    super(`Unsupported thermo model: ${model}`, 'UNSUPPORTED_MODEL', true);
+    this.model = model;
+  }
+}
+
+export class InsufficientComponentsError extends ThermoError {
+  constructor(required, available) {
+    super(`Insufficient components: required ${required}, available ${available}`, 'INSUFFICIENT_COMPONENTS', true);
+    this.required = required;
+    this.available = available;
+  }
+}
+
+// --- Dynamics-Specific Errors ---
+export class DynamicsError extends ChemFlowError {
+  constructor(message, step, totalSteps) {
+    super(message, 'DYNAMICS_ERROR', true);
+    this.step = step;
+    this.totalSteps = totalSteps;
+  }
+}
+
+export class StabilityError extends DynamicsError {
+  constructor(message, variable, value, threshold) {
+    super(message, 'STABILITY_ERROR', true);
+    this.variable = variable;
+    this.value = value;
+    this.threshold = threshold;
+  }
+}
+
+export class StepSizeError extends DynamicsError {
+  constructor(current, maximum, message = 'Step size would exceed stability limit') {
+    super(message, 'STEP_SIZE_ERROR', true);
+    this.current = current;
+    this.maximum = maximum;
+  }
+}
+
+// --- Interop/COM Errors ---
+export class InteropError extends ChemFlowError {
+  constructor(message, component, cause = 'unknown') {
+    super(message, 'INTEROP_ERROR', true);
+    this.component = component;
+    this.cause = cause;
+  }
+}
+
+class ComNotAvailableError extends InteropError {
+  constructor() {
+    super('CAPE-OPEN COM not available - this is expected on non-Windows or without DWSIM/HYSYS installation', 'COM_NOT_AVAILABLE', true);
+  }
+}
+
+class RegistryReadError extends InteropError {
+  constructor(path, cause) {
+    super(`Failed to read registry: ${path}`, 'REGISTRY_ERROR', true);
+    this.path = path;
+    this.cause = cause;
+  }
+}
+
+class ComSessionError extends InteropError {
+  constructor(message, progId, cause) {
+    super(`COM session failed for ${progId}: ${message}`, 'COM_SESSION_ERROR', true);
+    this.progId = progId;
+    this.cause = cause;
+  }
+}
+
+// ==========================================================__
+// Error Handler: Centralized Error Processing
+// ============================================================
+
+/**
+ * Process any error into a structured result
+ * @param {Error} error - Any error object
+ * @returns {Object} Structured error result
+ */
+export function handleError(error) {
+  // ChemFlowError instances — already structured
+  if (error instanceof ChemFlowError) {
+    return {
+      success: false,
+      error: error.code,
+      message: error.message,
+      retryable: error.retryable,
+      timestamp: error.timestamp,
+      ...(Object.keys(error.data).length > 0 ? { data: error.data } : {})
+    };
+  }
+
+  // Standard JavaScript Error
+  if (error instanceof Error) {
+    return {
+      success: false,
+      error: 'UNEXPECTED_ERROR',
+      message: 'An unexpected error occurred',
+      retryable: false,
+      originalError: error.message,
+      timestamp: Date.now()
+    };
+  }
+
+  // Generic non-Error objects/primitives
+  return {
+    success: false,
+    error: 'UNKNOWN_ERROR',
+    message: 'An unknown error occurred',
+    retryable: false,
+    timestamp: Date.now()
+  };
+}
+
+/**
+ * Format error for user display (human-readable, no sensitive info)
+ * @param {Object} errorResult - Result from handleError()
+ * @returns {string} User-friendly error message
+ */
+export function formatUserError(errorResult) {
+  const { error, message, retryable } = errorResult;
+
+  const retryText = retryable ? ' (retryable)' : '';
+
+  const errorMessages = {
+    INVALID_INPUT: `Invalid input: ${message}`,
+    INVALID_COMPOSITION: `Composition error: ${message}`,
+    INVALID_PARAMETER: `Parameter out of range: ${message}`,
+    COMPUTATION_ERROR: `Computation failed: ${message}`,
+    CONVERGENCE_ERROR: `Did not converge: ${message} (residual: ${error.finalResidual?.toFixed(2) || 'N/A'} vs tolerance: ${error.tolerance?.toFixed(2) || 'N/A'})`,
+    SINGULAR_MATRIX: `Numerical issue: ${message}`,
+    THERMO_ERROR: `Thermodynamics error: ${message}`,
+    INVALID_STATE: `Invalid state for model: ${message}`,
+    UNSUPPORTED_MODEL: `Model not supported: ${message}`,
+    INSUFFICIENT_COMPONENTS: `Not enough components: ${message}`,
+    DYNAMICS_ERROR: `Dynamics simulation error: ${message}`,
+    STABILITY_ERROR: `Simulation unstable: ${message}`,
+    STEP_SIZE_ERROR: `Step size error: ${message}`,
+    INTEROP_ERROR: `Interoperability error: ${message}`,
+    COM_NOT_AVAILABLE: 'CAPE-OPEN COM not available - this is expected on some platforms',
+    REGISTRY_ERROR: 'Registry access failed - check installation',
+    COM_SESSION_ERROR: 'CAPE-OPEN session creation failed',
+    UNEXPECTED_ERROR: 'An unexpected error occurred - check logs',
+    UNKNOWN_ERROR: 'An unknown error occurred'
+  };
+
+  return errorMessages[error] || `Error [${error}]: ${message}${retryText}`;
+}
+
+/**
+ * Determine if error is safe to retry
+ * @param {Object} errorResult - Result from handleError()
+ * @returns {boolean} Whether retry is recommended
+ */
+export function shouldRetry(errorResult) {
+  return errorResult.retryable === true || errorResult.error === 'CONVERGENCE_ERROR';
+}
+
+// ============================================================
+// Error Integration with Existing Modules
+// ============================================================
+
+/**
+ * Wrap a computation function to catch and classify errors
+ * @param {Function} fn - Async function to wrap
+ * @param {string} context - Description for error reporting
+ * @returns {Function} Wrapped function that returns {success, errorResult, value?}
+ */
+export function withErrorHandling(fn, context = 'computation') {
+  return async function (...args) {
+    try {
+      const result = await fn(...args);
+      return { success: true, value: result };
+    } catch (e) {
+      const errorResult = handleError(e);
+      console.error(`[${context}] Error handled:`, {
+        code: errorResult.error,
+        message: errorResult.message,
+        retryable: errorResult.retryable
+      });
+      return { success: false, error: errorResult };
+    }
+  }
+}
+
+// ============================================================
+// Pre-built Error Handlers for Common Patterns
+// ============================================================
+
+/**
+ * Create a thermo computation handler
+ * @param {Function} computeFn - The actual thermo computation
+ * @returns {Function} Handler that catches thermo errors
+ */
+export function createThermoHandler(computeFn) {
+  return async function (input, options = {}) {
+    try {
+      // Validate input first
+      const validation = validateThermoInput(input);
+      if (!validation.valid) {
+        return { success: false, error: 'INVALID_INPUT', message: validation.errors.join(', ') };
+      }
+
+      const result = await computeFn(input, options);
+      return { success: true, value: result };
+    } catch (e) {
+      return handleError(e);
+    }
+  };
+}
+
+/**
+ * Create a dynamics computation handler
+ * @param {Function} computeFn - The actual dynamics computation
+ * @returns {Function} Handler that catches dynamics errors
+ */
+export function createDynamicsHandler(computeFn) {
+  return async function (config, options = {}) {
+    try {
+      // Validate config first
+      const validation = validateDynamicsConfig(config);
+      if (!validation.valid) {
+        return { success: false, error: 'INVALID_INPUT', message: validation.errors.join(', ') };
+      }
+
+      const result = await computeFn(config, options);
+      return { success: true, value: result };
+    } catch (e) {
+      return handleError(e);
+    }
+  }
+}
+
+// Export named utilities for direct use
+export { formatUserError, shouldRetry, withErrorHandling, createThermoHandler, createDynamicsHandler };
+
+// Default export for easy importing
+export default {
+  ChemFlowError,
+  InvalidInputError,
+  InvalidCompositionError,
+  InvalidParameterError,
+  ComputationError,
+  ConvergenceError,
+  ThermoError,
+  InvalidStateError,
+  UnsupportedModelError,
+  InsufficientComponentsError,
+  DynamicsError,
+  StabilityError,
+  StepSizeError,
+  InteropError,
+  ComNotAvailableError,
+  RegistryReadError,
+  ComSessionError,
+  handleError,
+  formatUserError,
+  shouldRetry,
+  withErrorHandling,
+  createThermoHandler,
+  createDynamicsHandler
+};

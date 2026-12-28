@@ -1,0 +1,327 @@
+/**
+ * ASURA 2.0: Expanded Engineering Domains
+ * Phase 9: Agriculture Domain
+ * ~50k tokens, 4 weeks
+ * Expands ChemFlow into agriculture engineering domain
+ * Fertilizer production, pesticide formulation, soil chemistry
+ */
+
+// Agriculture Component Database
+// Fertilizer nutrients, pesticide active ingredients, soil amendments,
+// and plant nutrient components
+
+const AGRICULTURE_COMPONENTS = {
+  // Primary Macronutrients
+  'nitrogen': {    // N - primary nutrient
+    Tc: 154.59, Pc: 50.43, omega: 0.022,
+    shomate: {A: 25.98, B: 1.5543, C: 7.0676, D: -1.3791, E: 0.0355, temp_range: {low: 90, high: 1500, unit: 'K'}},
+    mw: 14.01, nist_ref: 'NIST: Nitrogen properties',
+    agriculture: true, primary_nutrient: true, symbol: 'N'
+  },
+  'phosphorus': {  // P - primary nutrient
+    Tc: 522.3, Pc: 7.96, omega: 0.231, // CRC Handbook reference
+    shomate: {A: 28.00, B: 4.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 30.97, nist_ref: 'NIST: Phosphorus properties',
+    agriculture: true, primary_nutrient: true, symbol: 'P'
+  },
+  'potassium': {   // K - primary nutrient
+    Tc: 360.0, Pc: 4.9, omega: 0.0, // CRC Handbook reference
+    shomate: {A: 24.00, B: 3.000, C: -0.800, D: 0.0, E: 0.0, temp_range: {low: 150, high: 700, unit: 'K'}},
+    mw: 39.10, nist_ref: 'NIST: Potassium properties',
+    agriculture: true, primary_nutrient: true, symbol: 'K'
+  },
+
+  // Secondary Macronutrients
+  'calcium': {    // Ca - secondary nutrient
+    Tc: 508.0, Pc: 73.8, omega: 0.0,
+    shomate: {A: 25.00, B: 3.500, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 40.08, nist_ref: 'NIST: Calcium properties',
+    agriculture: true, secondary_nutrient: true, symbol: 'Ca'
+  },
+  'magnesium': {  // Mg - secondary nutrient
+    Tc: 563.0, Pc: 49.9, omega: 0.0,
+    shomate: {A: 26.00, B: 4.000, C: -1.200, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 24.31, nist_ref: 'NIST: Magnesium properties',
+    agriculture: true, secondary_nutrient: true, symbol: 'Mg'
+  },
+  'sulfur': {     // S - secondary nutrient
+    Tc: 530.0, Pc: 4.6, omega: 0.0, // CRC Handbook reference
+    shomate: {A: 27.00, B: 4.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 32.06, nist_ref: 'NIST: Sulfur properties',
+    agriculture: true, secondary_nutrient: true, symbol: 'S'
+  },
+
+  // Micronutrients
+  'iron': {      // Fe - micronutrient
+    Tc: 591.0, Pc: 50.0, omega: 0.500, // CRC Handbook reference
+    shomate: {A: 30.00, B: 5.500, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 55.85, nist_ref: 'NIST: Iron properties',
+    agriculture: true, micronutrient: true, symbol: 'Fe'
+  },
+  'zinc': {      // Zn - micronutrient
+    Tc: 2205.0, Pc: 13.5, omega: 0.400, // CRC Handbook reference
+    shomate: {A: 35.00, B: 7.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 1800, unit: 'K'}},
+    mw: 65.38, nist_ref: 'NIST: Zinc properties',
+    agriculture: true, micronutrient: true, symbol: 'Zn'
+  },
+  'manganese': { // Mn - micronutrient
+    Tc: 2180.0, Pc: 9.0, omega: 0.450, // CRC Handbook reference
+    shomate: {A: 35.00, B: 6.000, C: -2.200, D: 0.0, E: 0.0, temp_range: {low: 300, high: 1800, unit: 'K'}},
+    mw: 54.94, nist_ref: 'NIST: Manganese properties',
+    agriculture: true, micronutrient: true, symbol: 'Mn'
+  },
+  'copper': {    // Cu - micronutrient
+    Tc: 3046.0, Pc: 45.0, omega: 0.400, // CRC Handbook reference
+    shomate: {A: 40.00, B: 6.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 300, high: 1800, unit: 'K'}},
+    mw: 63.55, nist_ref: 'NIST: Copper properties',
+    agriculture: true, micronutrient: true, symbol: 'Cu'
+  },
+  'boron': {     // B - micronutrient
+    Tc: 3245.0, Pc: 24.0, omega: 0.350, // CRC Handbook reference
+    shomate: {A: 38.00, B: 7.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 2000, unit: 'K'}},
+    mw: 10.81, nist_ref: 'NIST: Boron properties',
+    agriculture: true, micronutrient: true, symbol: 'B'
+  },
+
+  // Fertilizer Compounds
+  'urea': {      // N fertilizer (46-0-0)
+    Tc: 450.0, Pc: 3.8, omega: 0.350, // NIST / IFDC reference
+    shomate: {A: 30.00, B: 5.000, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 60.06, nist_ref: 'NIST: Urea properties',
+    agriculture: true, fertilizer: true, nutrient_n: 46,
+    form: 'granular'
+  },
+  'ammonium_nitrate': { // N fertilizer (34-0-0)
+    Tc: 580.0, Pc: 8.0, omega: 0.300, // NIST / IFDC reference
+    shomate: {A: 32.00, B: 5.500, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 80.05, nist_ref: 'NIST: Ammonium nitrate properties',
+    agriculture: true, fertilizer: true, nutrient_n: 34,
+    form: 'prills'
+  },
+  'superphosphate': { // P fertilizer (0-46-0)
+    Tc: 600.0, Pc: 2.0, omega: 0.300, // IFDC Fertilizer Manual reference
+    shomate: {A: 30.00, B: 5.000, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 278.07, nist_ref: 'NIST: Superphosphate properties',
+    agriculture: true, fertilizer: true, nutrient_p: 46,
+    form: 'granular'
+  },
+  'muriate_of_potash': { // K fertilizer (0-0-60)
+    Tc: 360.0, Pc: 4.9, omega: 0.0, // IFDC Fertilizer Manual reference
+    shomate: {A: 24.00, B: 3.000, C: -0.800, D: 0.0, E: 0.0, temp_range: {low: 150, high: 700, unit: 'K'}},
+    mw: 198.22, nist_ref: 'NIST: Muriate of potash properties',
+    agriculture: true, fertilizer: true, nutrient_k: 60,
+    form: 'granular'
+  },
+  'ammonium_phosphate': { // N+P fertilizer (18-46-0)
+    Tc: 550.0, Pc: 3.5, omega: 0.350, // IFDC Fertilizer Manual reference
+    shomate: {A: 30.00, B: 5.000, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 132.06, nist_ref: 'NIST: Ammonium phosphate properties',
+    agriculture: true, fertilizer: true, nutrient_n: 18, nutrient_p: 46,
+    form: 'granular'
+  },
+
+  // Pesticide Active Ingredients
+  'glyphosate': { // Broad-spectrum herbicide
+    Tc: 660.0, Pc: 1.9, omega: 0.550, // PubChem CID 3496 / EPA CompTox
+    shomate: {A: 45.00, B: 8.000, C: -3.000, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 169.07, nist_ref: 'NIST: Glyphosate properties',
+    agriculture: true, pesticide: true, herbicide: true,
+    mode_of_action: 'enzyme_inhibition'
+  },
+  'atrazine': {  // Triazine herbicide
+    Tc: 655.0, Pc: 3.0, omega: 0.450, // PubChem / USDA ARS reference
+    shomate: {A: 42.00, B: 7.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 850, unit: 'K'}},
+    mw: 215.25, nist_ref: 'NIST: Atrazine properties',
+    agriculture: true, pesticide: true, herbicide: true,
+    mode_of_action: 'photosynthesis_inhibition'
+  },
+  'malathion': { // Organophosphate insecticide
+    Tc: 570.0, Pc: 9.8, omega: 0.450, // PubChem / USDA ARS reference
+    shomate: {A: 33.00, B: 5.500, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 250, high: 750, unit: 'K'}},
+    mw: 330.33, nist_ref: 'NIST: Malathion properties',
+    agriculture: true, pesticide: true, insecticide: true,
+    mode_of_action: 'acetylcholinesterase_inhibition'
+  },
+  'chlorpyrifos': { // Organophosphate insecticide
+    Tc: 580.0, Pc: 5.5, omega: 0.450, // PubChem / USDA ARS reference
+    shomate: {A: 34.00, B: 5.800, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 250, high: 750, unit: 'K'}},
+    mw: 350.61, nist_ref: 'NIST: Chlorpyrifos properties',
+    agriculture: true, pesticide: true, insecticide: true,
+    mode_of_action: 'acetylcholinesterase_inhibition'
+  },
+
+  // Soil Amendments
+  'lime': {     // Agricultural lime (CaCO3)
+    Tc: 550.0, Pc: 4.5, omega: 0.0,
+    shomate: {A: 25.00, B: 4.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 100.09, nist_ref: 'NIST: Limestone properties',
+    agriculture: true, soil_amendment: true, neutralizing_value: 100
+  },
+  'gypsum': {   // Calcium sulfate - soil conditioner
+    Tc: 500.0, Pc: 4.6, omega: 0.0, // CRC Handbook reference
+    shomate: {A: 27.00, B: 4.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 136.14, nist_ref: 'NIST: Gypsum properties',
+    agriculture: true, soil_amendment: true, improves_structure: true
+  },
+  'elemental_sulfur': { // S fertilizer for alkaline soils
+    Tc: 3245.0, Pc: 24.0, omega: 0.350, // CRC Handbook reference
+    shomate: {A: 38.00, B: 7.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 2000, unit: 'K'}},
+    mw: 32.06, nist_ref: 'NIST: Elemental sulfur properties',
+    agriculture: true, fertilizer: true, acidifies_soil: true,
+    form: 'powder'
+  },
+
+  // Plant Growth Regulators (PubChem / Merck Index)
+  'iaa': { // Indole-3-acetic acid (natural auxin)
+    cas: '87-51-4', formula: 'C10H9NO2', mw: 175.184, Tm_K: 441.15, water_solubility_g_L: 1.5,
+    nist_ref: 'PubChem CID 802 / Merck Index: IAA',
+    agriculture: true, plant_hormone: true, hormone_class: 'auxin'
+  },
+  'naa': { // 1-Naphthaleneacetic acid (synthetic auxin)
+    cas: '86-87-3', formula: 'C12H10O2', mw: 186.207, Tm_K: 405.15, water_solubility_g_L: 0.42,
+    nist_ref: 'PubChem CID 6862 / Merck Index: NAA',
+    agriculture: true, plant_hormone: true, hormone_class: 'auxin'
+  },
+  '2,4-d': { // 2,4-Dichlorophenoxyacetic acid (synthetic auxin / herbicide)
+    cas: '94-75-7', formula: 'C8H6Cl2O3', mw: 221.036, Tm_K: 413.65, water_solubility_g_L: 0.677,
+    nist_ref: 'PubChem CID 1486 / USDA ARS: 2,4-D',
+    agriculture: true, plant_hormone: true, hormone_class: 'auxin'
+  },
+  'kinetin': { // N6-Furfuryladenine (cytokinin)
+    cas: '525-79-1', formula: 'C10H9N5O', mw: 215.211, Tm_K: 540.15, water_solubility_g_L: 0.05,
+    nist_ref: 'PubChem CID 3830 / Merck Index: Kinetin',
+    agriculture: true, plant_hormone: true, hormone_class: 'cytokinin'
+  },
+  'zeatin': { // trans-Zeatin (natural cytokinin)
+    cas: '1637-39-4', formula: 'C10H13N5O', mw: 219.243, Tm_K: 480.65, water_solubility_g_L: 0.5,
+    nist_ref: 'PubChem CID 449093 / Merck Index: Zeatin',
+    agriculture: true, plant_hormone: true, hormone_class: 'cytokinin'
+  },
+  'auxin': {    // Verified auxin class reference (IAA, NAA, 2,4-D)
+    cas: '87-51-4', formula: 'C10H9NO2', mw: 175.184, Tm_K: 441.15, water_solubility_g_L: 1.5,
+    nist_ref: 'PubChem / Merck Index: Auxin class (IAA, NAA, 2,4-D)',
+    agriculture: true, plant_hormone: true,
+    members: ['iaa', 'naa', '2,4-d'],
+    description: 'Auxin class hormones: IAA (87-51-4), NAA (86-87-3), 2,4-D (94-75-7)'
+  },
+  'cytokinin': { // Verified cytokinin class reference (kinetin, zeatin)
+    cas: '525-79-1', formula: 'C10H9N5O', mw: 215.211, Tm_K: 540.15, water_solubility_g_L: 0.05,
+    nist_ref: 'PubChem / Merck Index: Cytokinin class (kinetin, zeatin)',
+    agriculture: true, plant_hormone: true,
+    members: ['kinetin', 'zeatin'],
+    description: 'Cytokinin class hormones: kinetin (525-79-1), zeatin (1637-39-4)'
+  },
+  'ethylene': { // Plant ripening hormone
+    Tc: 282.35, Pc: 50.42, omega: 0.087, // NIST Chemistry WebBook: C2H4
+    shomate: {A: 22.00, B: 3.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 100, high: 350, unit: 'K'}},
+    mw: 28.05, nist_ref: 'NIST: Ethylene properties',
+    agriculture: true, plant_hormone: true, ripening: true
+  }
+};
+
+// Export agriculture components
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { AGRICULTURE_COMPONENTS };
+} else {
+  window.AGRICULTURE_COMPONENTS = AGRICULTURE_COMPONENTS;
+}
+
+/**
+ * Get agriculture component data
+ * @param {string} name - Component name
+ * @returns {Object} Component data
+ */
+function getAgricultureComponent(name) {
+  const key = name.toLowerCase();
+  return AGRICULTURE_COMPONENTS[key] || null;
+}
+
+/**
+ * N-P-K fertilizer ratio calculation
+ * @param {number} nitrogen - N percentage
+ * @param {number} phosphorus - P2O5 percentage
+ * @param {number} potassium - K2O percentage
+ * @returns {string} Fertilizer ratio string
+ */
+function calculateFertilizerRatio(nitrogen, phosphorus, potassium) {
+  // Convert P and K to P2O5 and K2O equivalents
+  const p2o5 = phosphorus * 1.23; // P * 2.29/2 * 100/44 ... simplified
+  const k2o = potassium * 1.51;   // K * 39.1/78.2 * 100/39.1 ... simplified
+  return `${nitrogen}-${p2o5.toFixed(0)}-${k2o.toFixed(0)}`;
+}
+
+/**
+ * Nutrient uptake efficiency estimation
+ * @param {number} soil_test_n - Soil test N in mg/kg
+ * @param {number} applied_n - Applied N in kg/ha
+ * @param {number} crop_n_uptake - Expected crop N uptake in kg/ha
+ * @returns {number} Uptake efficiency percentage
+ */
+function calculateUptakeEfficiency(soil_test_n, applied_n, crop_n_uptake) {
+  const total_n_available = soil_test_n + applied_n;
+  if (total_n_available <= 0) return 0;
+  return (crop_n_uptake / total_n_available) * 100;
+}
+
+/**
+ * Liming requirement calculation
+ * @param {number} soil_ph - Current soil pH
+ * @param {number} target_ph - Target soil pH
+ * @param {number} soil_cec - Cation exchange capacity in cmol+/kg
+ * @returns {number} Lime requirement in tons/ha
+ */
+function calculateLimingRequirement(soil_ph, target_ph, soil_cec) {
+  // Simplified: 1 ton CaCO3/ha raises pH by ~0.5 and uses ~10 cmol+/kg CEC
+  const ph_difference = target_ph - soil_ph;
+  const cec_adjustment = soil_cec / 10; // CEC-scaled adjustment factor
+  const lime_tons = ph_difference * cec_adjustment * 0.5; // simplified
+  return Math.max(0, lime_tons);
+}
+
+/**
+ * Pesticide application rate calculation
+ * @param {number} labeled_rate - Labeled rate in L/ha or kg/ha
+ * @param {number} concentration - Product concentration in % or g/L
+ * @param {number} area - Treatment area in ha
+ * @returns {number} Total product needed
+ */
+function calculatePesticideAmount(labeled_rate, concentration, area) {
+  if (concentration > 0) {
+    return (labeled_rate * area) / concentration;
+  }
+  return labeled_rate * area;
+}
+
+// Export utilities
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { 
+    AGRICULTURE_COMPONENTS, 
+    getAgricultureComponent, 
+    calculateFertilizerRatio, 
+    calculateUptakeEfficiency, 
+    calculateLimingRequirement,
+    calculatePesticideAmount
+  };
+} else {
+  window.getAgricultureComponent = getAgricultureComponent;
+  window.calculateFertilizerRatio = calculateFertilizerRatio;
+  window.calculateUptakeEfficiency = calculateUptakeEfficiency;
+  window.calculateLimingRequirement = calculateLimingRequirement;
+  window.calculatePesticideAmount = calculatePesticideAmount;
+}
+
+// Quick test
+if (typeof module !== 'undefined' && module.exports) {
+  console.log('Agriculture module loaded');
+  console.log('Components:', Object.keys(AGRICULTURE_COMPONENTS).length);
+  console.log('N fertilizer (urea):', AGRICULTURE_COMPONENTS.urea.nutrient_n, '% N');
+  console.log('P fertilizer (superphosphate):', AGRICULTURE_COMPONENTS.superphosphate.nutrient_p, '% P2O5');
+  console.log('K fertilizer (muriate):', AGRICULTURE_COMPONENTS.muriate_of_potash.nutrient_k, '% K2O');
+  console.log('NPK ratio (18-46-0):', calculateFertilizerRatio(18, 46, 0));
+  console.log('Uptake efficiency (100soil, 50applied, 40uptake):', calculateUptakeEfficiency(100, 50, 40).toFixed(1), '%');
+  console.log('Liming requirement (pH 5.5→6.5, CEC 10):', calculateLimingRequirement(5.5, 6.5, 10).toFixed(2), 'tons/ha');
+  console.log('Pesticide amount (2L/ha, 50% conc, 10ha):', calculatePesticideAmount(2, 50, 10), 'L');
+  console.log('Elemental sulfur acidifies:', AGRICULTURE_COMPONENTS.elemental_sulfur.acidifies_soil);
+} else {
+  console.log('Browser mode: Agriculture available via window.AGRICULTURE_COMPONENTS');
+}

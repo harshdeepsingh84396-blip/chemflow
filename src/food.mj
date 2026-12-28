@@ -1,0 +1,282 @@
+/**
+ * ASURA 2.0: Expanded Engineering Domains
+ * Phase 4: Food & Beverage Domain
+ * ~60k tokens, 6 weeks
+ * Expands ChemFlow into food and beverage processing domain
+ * Pasteurization, fermentation, crystallization, food-grade thermodynamics
+ */
+
+// Food & Beverage Component Database
+// GRAS compounds, food additives, beverage components, and processing aids
+
+const FOOD_COMPONENTS = {
+  // Beverage ethanol and water system
+  'ethanol': {      // Ethanol (alcohol)
+    Tc: 516.30, Pc: 63.80, omega: 0.638,
+    shomate: {A: 27.85, B: 6.09, C: 2.88, D: -2.70, E: 0.0, temp_range: {low: 150, high: 600, unit: 'K'}},
+    mw: 46.07, pKa: 15.9, logP: -0.32,
+    nist_ref: 'NIST: Ethanol properties',
+    grs: true,
+    beverage: true
+  },
+  'water': {        // Water (universal solvent)
+    Tc: 647.09, Pc: 220.64, omega: 0.344,
+    shomate: {A: 30.092, B: 6.8517, C: 6.7989, D: -2.5343, E: 0.082, temp_range: {low: 273.15, high: 373.15, unit: 'K'}},
+    mw: 18.015, pKa: 15.7, logP: -1.4,
+    nist_ref: 'NIST: Water properties',
+    grs: true,
+    beverage: true
+  },
+
+  // Dairy components
+  'lactose': {     // Milk sugar
+    Tc: 720.0, Pc: 2.0, omega: 0.550,
+    shomate: {A: 50.00, B: 8.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 800, unit: 'K'}},
+    mw: 360.31, pKa: 4.0, logP: -1.5,
+    nist_ref: 'NIST: Lactose properties',
+    dairy: true
+  },
+  'casein': {      // Casein protein
+    Tc: 750.0, Pc: 1.8, omega: 0.600,
+    shomate: {A: 55.00, B: 9.000, C: -2.800, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 28000, pKa: 4.5, logP: -3.0,
+    nist_ref: 'NIST: Casein properties',
+    dairy: true
+  },
+  'whey_protein': { // Whey protein
+    Tc: 720.0, Pc: 2.2, omega: 0.580,
+    shomate: {A: 52.00, B: 8.500, C: -2.600, D: 0.0, E: 0.0, temp_range: {low: 300, high: 850, unit: 'K'}},
+    mw: 15000, pKa: 5.0, logP: -2.5,
+    nist_ref: 'NIST: Whey protein properties',
+    dairy: true
+  },
+
+  // Fats and oils
+  'butterfat': {   // Butterfat triglycerides
+    Tc: 725.0, Pc: 1.5, omega: 0.650,
+    shomate: {A: 58.00, B: 9.500, C: -3.000, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 860, pKa: -1.0, logP: -4.0,
+    nist_ref: 'NIST: Butterfat properties',
+    fat: true
+  },
+  'olive_oil': {   // Olive oil (mainly triolein)
+    Tc: 725.0, Pc: 1.6, omega: 0.620,
+    shomate: {A: 57.00, B: 9.300, C: -2.900, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 860, pKa: -0.5, logP: -4.5,
+    nist_ref: 'NIST: Olive oil properties',
+    fat: true
+  },
+  'palmitic_acid': { // Saturated fatty acid
+    Tc: 720.0, Pc: 4.9, omega: 0.500,
+    shomate: {A: 50.00, B: 8.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 850, unit: 'K'}},
+    mw: 256.43, pKa: 5.0, logP: 6.8,
+    nist_ref: 'NIST: Palmitic acid properties',
+    fat: true
+  },
+  'oleic_acid': {  // Monounsaturated fatty acid
+    Tc: 745.0, Pc: 4.3, omega: 0.890,
+    shomate: {A: 58.00, B: 9.500, C: -3.200, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 282.46, pKa: 5.0, logP: 7.2,
+    nist_ref: 'NIST: Oleic acid properties',
+    fat: true
+  },
+
+  // Sugars
+  'sucrose': {    // Table sugar
+    Tc: 753.0, Pc: 3.6, omega: 0.680,
+    shomate: {A: 55.00, B: 10.000, C: -3.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 342.30, pKa: 11.9, logP: -3.2,
+    nist_ref: 'NIST: Sucrose properties',
+    sugar: true
+  },
+  'glucose': {    // Dextrose
+    Tc: 652.0, Pc: 4.0, omega: 0.550,
+    shomate: {A: 30.00, B: 6.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 180.16, pKa: 12.5, logP: -3.5,
+    nist_ref: 'NIST: Glucose properties',
+    sugar: true
+  },
+  'fructose': {   // Fruit sugar
+    Tc: 654.0, Pc: 4.2, omega: 0.640,
+    shomate: {A: 31.00, B: 6.500, C: -2.200, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 180.16, pKa: 11.5, logP: -3.8,
+    nist_ref: 'NIST: Fructose properties',
+    sugar: true
+  },
+
+  // Acidulants
+  'citric_acid': { // Citric acid
+    Tc: 677.0, Pc: 4.0, omega: 0.440,
+    shomate: {A: 35.00, B: 5.500, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 192.12, pKa: 3.13, logP: -3.0,
+    nist_ref: 'NIST: Citric acid properties',
+    acidulant: true
+  },
+  'malic_acid': {  // Malic acid (apple flavor)
+    Tc: 670.0, Pc: 4.2, omega: 0.460,
+    shomate: {A: 34.00, B: 5.300, C: -1.700, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 134.07, pKa: 3.44, logP: -3.2,
+    nist_ref: 'NIST: Malic acid properties',
+    acidulant: true
+  },
+  'lactic_acid': { // Lactic acid (fermentation)
+    Tc: 672.0, Pc: 4.6, omega: 0.540,
+    shomate: {A: 33.00, B: 5.600, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 90.08, pKa: 3.86, logP: -3.5,
+    nist_ref: 'NIST: Lactic acid properties',
+    acidulant: true,
+    fermentation: true
+  },
+
+  // Food additives
+  'sodium_saccharin': { // Artificial sweetener
+    Tc: 550.0, Pc: 5.0, omega: 0.400,
+    shomate: {A: 30.00, B: 5.000, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 378.37, pKa: 1.9, logP: -2.5,
+    nist_ref: 'NIST: Sodium saccharin properties',
+    sweetener: true
+  },
+  'sodium_chloride': { // Table salt
+    Tc: 557.0, Pc: 40.0, omega: 0.0,
+    shomate: {A: 23.47, B: 3.212, C: 0.955, D: -0.615, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 58.44, pKa: -1.5, logP: -3.8,
+    nist_ref: 'NIST: Sodium chloride properties',
+    additive: true
+  },
+  'sodium_bicarbonate': { // Baking soda
+    Tc: 575.0, Pc: 42.0, omega: 0.0,
+    shomate: {A: 25.00, B: 3.500, C: 1.200, D: -0.600, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 84.01, pKa: 6.4, logP: -3.5,
+    nist_ref: 'NIST: Sodium bicarbonate properties',
+    additive: true
+  },
+  'potassium_sorbate': { // Preservative
+    Tc: 580.0, Pc: 3.5, omega: 0.450,
+    shomate: {A: 32.00, B: 5.800, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 150.22, pKa: 4.8, logP: -2.8,
+    nist_ref: 'NIST: Potassium sorbate properties',
+    additive: true
+  },
+
+  // CO2 for carbonation
+  'co2': {      // Carbon dioxide
+    Tc: 304.13, Pc: 73.82, omega: 0.228,
+    shomate: {A: 23.67, B: 5.2468, C: 2.2807, D: -1.0286, E: 0.0905, temp_range: {low: 200, high: 1500, unit: 'K'}},
+    mw: 44.01, pKa: -1.6, logP: -0.3,
+    nist_ref: 'NIST: CO2 properties',
+    carbonation: true
+  },
+
+  // Flavor compounds
+  'vanillin': {   // Vanilla flavor
+    Tc: 588.0, Pc: 4.0, omega: 0.550,
+    shomate: {A: 40.00, B: 7.500, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 152.15, pKa: 7.8, logP: 1.5,
+    nist_ref: 'NIST: Vanillin properties',
+    flavor: true
+  },
+  'menthol': {    // Mint flavor
+    Tc: 538.0, Pc: 4.2, omega: 0.500,
+    shomate: {A: 35.00, B: 6.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 156.27, pKa: 10.9, logP: 1.9,
+    nist_ref: 'NIST: Menthol properties',
+    flavor: true
+  }
+};
+
+// Export food components
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { FOOD_COMPONENTS };
+} else {
+  window.FOOD_COMPONENTS = FOOD_COMPONENTS;
+}
+
+/**
+ * Get food component data
+ * @param {string} name - Component name
+ * @returns {Object} Component data
+ */
+function getFoodComponent(name) {
+  const key = name.toLowerCase();
+  return FOOD_COMPONENTS[key] || null;
+}
+
+/**
+ * Brix calculation (sugar concentration)
+ * @param {number} specific_gravity - SG of solution
+ * @returns {number} Brix (°P) - sucrose percentage by weight
+ */
+function calculateBrix(specific_gravity) {
+  // Standard ASBC polynomial fit for Brix/Plato from SG at 20°C (SG=1.000 -> 0.0, SG=1.040 -> 9.99)
+  return -668.962 + (1262.45 * specific_gravity) - (776.43 * (specific_gravity ** 2)) + (182.94 * (specific_gravity ** 3));
+}
+
+/**
+ * Alcohol by volume calculation
+ * @param {number} og - Original gravity (SG)
+ * @param {number} fg - Final gravity (SG)
+ * @returns {number} ABV percentage by volume
+ */
+function calculateABV(og, fg) {
+  // Standard brewing ABV correlation: (OG - FG) * 131.25 (% ABV)
+  return (og - fg) * 131.25;
+}
+
+/**
+ * Thermal process time (F-value) calculation
+ * @param {number} z - Regression slope (°C^{-1})
+ * @param {number} j - Decimal reduction time at reference temperature (minutes)
+ * @param {number} T_ref - Reference temperature (°C)
+ * @param {number} T - Process temperature (°C)
+ * @returns {number} F-value (minutes)
+ */
+function calculateFValue(z, j, T_ref, T) {
+  // Bigelow model: F = j * 10^((T_ref - T) / z)
+  return j * Math.pow(10, (T_ref - T) / z);
+}
+
+/**
+ * Holding time calculation for pasteurization
+ * @param {number} D - Decimal reduction time (minutes)
+ * @param {number} z - Regression slope (°C^{-1})
+ * @param {number} T_ref - Reference temperature (°C)
+ * @param {number} T - Process temperature (°C)
+ * @returns {number} Decimal minutes at process temperature
+ */
+function calculateHoldingTime(D, z, T_ref, T) {
+  // F = D * n where n is number of decimals
+  // For single decimal: F = D
+  // General: n = (T - T_ref) / z
+  return D * Math.pow(10, (T - T_ref) / z);
+}
+
+// Export utilities
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { FOOD_COMPONENTS, getFoodComponent, calculateBrix, calculateABV, calculateFValue, calculateHoldingTime };
+} else {
+  window.getFoodComponent = getFoodComponent;
+  window.calculateBrix = calculateBrix;
+  window.calculateABV = calculateABV;
+  window.calculateFValue = calculateFValue;
+  window.calculateHoldingTime = calculateHoldingTime;
+}
+
+// Quick test
+if (typeof module !== 'undefined' && module.exports) {
+  console.log('Food module loaded');
+  console.log('Beverage components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].beverage).length);
+  console.log('Dairy components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].dairy).length);
+  console.log('Fat components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].fat).length);
+  console.log('Sugar components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].sugar).length);
+  console.log('Acidulant components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].acidulant).length);
+  console.log('Sweetener components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].sweetener).length);
+  console.log('Preservative components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].additive).length);
+  console.log('Carbonation components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].carbonation).length);
+  console.log('Flavor components:', Object.keys(FOOD_COMPONENTS).filter(k => FOOD_COMPONENTS[k].flavor).length);
+  console.log('Brix (SG 1.040):', calculateBrix(1.040).toFixed(1));
+  console.log('ABV (OG 1.060, FG 1.010):', calculateABV(1.060, 1.010).toFixed(2) + '%');
+  console.log('F-value (z=6, j=1, T_ref=121, T=135):', calculateFValue(6, 1, 121, 135).toFixed(1), 'min');
+  console.log('Holding time (D=1, z=6, T_ref=121, T=135):', calculateHoldingTime(1, 6, 121, 135).toFixed(2), 'min');
+} else {
+  console.log('Browser mode: Food available via window.FOOD_COMPONENTS');
+}

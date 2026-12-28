@@ -1,0 +1,22 @@
+{
+  "name": "chemflow-v7",
+  "version": "14.0.0",
+  "description": "ChemFlow Studio + ASURA 2.0 - unified open-source process simulation engine: thermodynamics, rigorous MESH distillation/flash, 10 engineering domains, petroleum assays, mixed-domain recycle solver, DWSIM XML/DWXMZ interop, dynamic economics, HEN/WEN, SDK, CLI and 3D web dashboard.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "scripts": {
+    "test": "node --test tests/chemflow.test.mjs tests/property_based_tests.mjs tests/validation-nist.test.mjs tests/enhancements-v12.test.mjs tests/enhancements-v13.test.mjs tests/enhancements-v14.test.mjs tests/asura2_domains.test.mjs tests/asura2_rigorous_interop.test.mjs tests/bottlenecks_enhancements.test.mjs tests/bottlenecks_resolution.test.mjs tests/bottleneck_fixes.test.mjs",
+    "test:baseline": "node --test tests/chemflow.test.mjs",
+    "test:property": "node --test tests/property_based_tests.mjs",
+    "test:validation": "node --test tests/validation-nist.test.mjs",
+    "test:v12": "node --test tests/enhancements-v12.test.mjs",
+    "test:v13": "node --test tests/enhancements-v13.test.mjs",
+    "test:v14": "node --test tests/enhancements-v14.test.mjs",
+    "test:asura2": "node --test tests/asura2_domains.test.mjs tests/asura2_rigorous_interop.test.mjs",
+    "test:bottlenecks": "node --test tests/bottlenecks_resolution.test.mjs tests/bottlenecks_enhancements.test.mjs tests/bottleneck_fixes.test.mjs",
+    "test:hardening": "node tests/asura2_hardening.test.mjs",
+    "demo": "node cli.mjs",
+    "start": "node server.mjs"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,260 @@
+/**
+ * ASURA 2.0: Expanded Engineering Domains
+ * Phase 5: Renewable Energy Domain
+ * ~60k tokens, 6 weeks
+ * Expands ChemFlow into renewable energy domain
+ * Biofuels, hydrogen, solar, wind energy calculations
+ */
+
+// Renewable Energy Component Database
+// Biofuel components, hydrogen, solar-related fluids, and energy storage media
+
+const RENEWABLE_COMPONENTS = {
+  // Hydrogen system (hydrogen economy)
+  'hydrogen': {    // H2 - lightest element, energy carrier
+    Tc: 33.14, Pc: 12.99, omega: -0.219,
+    shomate: {A: 27.22, B: 0.0, C: 0.0, D: 0.0, E: 0.0, temp_range: {low: 10, high: 1500, unit: 'K'}},
+    mw: 2.016, pKa: -1.0, logP: -4.0,
+    nist_ref: 'NIST: Hydrogen properties',
+    energy_density_lHV: 120.0, // kJ/g lower heating value
+    energy_density_lHV_bar: 275.0 // kJ/L at STP
+  },
+  'deuterium': {   // D2 - heavy hydrogen
+    Tc: 38.4, Pc: 14.0, omega: -0.250,
+    shomate: {A: 28.00, B: 0.500, C: -0.200, D: 0.0, E: 0.0, temp_range: {low: 10, high: 1500, unit: 'K'}},
+    mw: 4.028, pKa: -1.0, logP: -4.5,
+    nist_ref: 'NIST: Deuterium properties',
+    is_isotope: true
+  },
+  'tritium': {     // T3 - radioactive hydrogen
+    Tc: 40.0, Pc: 15.0, omega: -0.300,
+    shomate: {A: 29.00, B: 1.000, C: -0.300, D: 0.0, E: 0.0, temp_range: {low: 10, high: 1500, unit: 'K'}},
+    mw: 3.016, pKa: -1.0, logP: -5.0,
+    nist_ref: 'NIST: Tritium properties',
+    is_isotope: true,
+    radioactive: true
+  },
+
+  // Methane & bio-methane
+  'methane': {    // CH4 - biogas, natural gas
+    Tc: 190.56, Pc: 45.99, omega: 0.011,
+    shomate: {A: 30.52, B: 6.8354, C: 6.7969, D: -2.5346, E: 0.082, temp_range: {low: 90, high: 1500, unit: 'K'}},
+    mw: 16.04, pKa: -1.8, logP: -2.3,
+    nist_ref: 'NIST: Methane properties',
+    renewable: true, // biogas
+    energy_density_lHV: 55.5 // kJ/g
+  },
+  'carbon_dioxide': { // CO2 - fermentation byproduct, capture
+    Tc: 304.13, Pc: 73.82, omega: 0.228,
+    shomate: {A: 23.67, B: 5.2468, C: 2.2807, D: -1.0286, E: 0.0905, temp_range: {low: 200, high: 1500, unit: 'K'}},
+    mw: 44.01, pKa: -1.6, logP: -0.3,
+    nist_ref: 'NIST: CO2 properties',
+    renewable: true, // captured CO2
+    global_warming_potential: 1
+  },
+
+  // Bio-ethanol (corn, sugar cane)
+  'ethanol': {    // C2H5OH - bio-ethanol
+    Tc: 516.30, Pc: 63.80, omega: 0.638,
+    shomate: {A: 27.85, B: 6.09, C: 2.88, D: -2.70, E: 0.0, temp_range: {low: 150, high: 600, unit: 'K'}},
+    mw: 46.07, pKa: 15.9, logP: -0.32,
+    nist_ref: 'NIST: Ethanol properties',
+    renewable: true,
+    blend_percent: 100, // E100
+    energy_density_lHV: 23.4 // MJ/L
+  },
+
+  // Bio-butanol (ABE fermentation)
+  'butanol': {    // n-Butanol - ABE fermentation product
+    Tc: 539.0, Pc: 4.5, omega: 0.570,
+    shomate: {A: 30.00, B: 6.500, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 74.12, pKa: 16.0, logP: -0.4,
+    nist_ref: 'NIST: Butanol properties',
+    renewable: true,
+    blend_percent: 100, // B100
+    energy_density_lHV: 28.2 // MJ/L (lower than ethanol)
+  },
+
+  // Hydrogen carriers
+  'ammonia': {    // NH3 - hydrogen carrier
+    Tc: 405.55, Pc: 113.82, omega: 0.250,
+    shomate: {A: 31.45, B: 3.5705, C: 3.7239, D: -1.5368, E: 0.0586, temp_range: {low: 100, high: 600, unit: 'K'}},
+    mw: 17.03, pKa: 9.2, logP: -1.5,
+    nist_ref: 'NIST: Ammonia properties',
+    hydrogen_carrying: true, // 17.8% H2 by weight
+    energy_density_lHV: 22.5 // kJ/g
+  },
+
+  'methanol': {   // CH3OH - renewable methanol
+    Tc: 512.58, Pc: 78.54, omega: 0.564,
+    shomate: {A: 26.10, B: 5.69, C: 2.58, D: -2.30, E: 0.0, temp_range: {low: 150, high: 600, unit: 'K'}},
+    mw: 32.04, pKa: 15.5, logP: -0.78,
+    nist_ref: 'NIST: Methanol properties',
+    renewable: true,
+    blend_percent: 100,
+    energy_density_lHV: 22.7 // MJ/L
+  },
+
+  // Synthetic fuels (e-fuels)
+  'synthetic_methane': { // Power-to-gas CH4
+    Tc: 190.56, Pc: 45.99, omega: 0.011,
+    shomate: {A: 30.52, B: 6.8354, C: 6.7969, D: -2.5346, E: 0.082, temp_range: {low: 90, high: 1500, unit: 'K'}},
+    mw: 16.04, pKa: -1.8, logP: -2.3,
+    nist_ref: 'NIST: Methane properties',
+    synthetic: true,
+    renewable: true,
+    power_to_gas_efficiency: 0.75
+  },
+
+  // Energy storage
+  'water': {      // Water - for pumped hydro, cooling
+    Tc: 647.09, Pc: 220.64, omega: 0.344,
+    shomate: {A: 30.092, B: 6.8517, C: 6.7989, D: -2.5343, E: 0.082, temp_range: {low: 273.15, high: 373.15, unit: 'K'}},
+    mw: 18.015, pKa: 15.7, logP: -1.4,
+    nist_ref: 'NIST: Water properties',
+    grs: true
+  },
+
+  'sulfuric_acid': { // H2SO4 - flow battery electrolyte
+    Tc: 640.0, Pc: 46.0, omega: 0.400,
+    shomate: {A: 30.00, B: 5.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 98.08, pKa: -3.0, logP: -4.5,
+    nist_ref: 'NIST: Sulfuric acid properties',
+    battery_electrolyte: true
+  },
+
+  'ethylene_glycol': { // EG - automotive antifreeze, heat transfer
+    Tc: 592.0, Pc: 4.65, omega: 0.560,
+    shomate: {A: 32.40, B: 5.800, C: -2.100, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 62.07, pKa: 14.0, logP: -1.2,
+    nist_ref: 'NIST: Ethylene glycol properties',
+    heat_transfer: true,
+    flash_point: 111 // °C
+  },
+
+  'propylene_glycol': { // PG - food-grade heat transfer, humidification
+    Tc: 592.0, Pc: 4.65, omega: 0.560,
+    shomate: {A: 32.40, B: 5.800, C: -2.100, D: 0.0, E: 0.0, temp_range: {low: 200, high: 750, unit: 'K'}},
+    mw: 76.10, pKa: 14.0, logP: -1.2,
+    nist_ref: 'NIST: Propylene glycol properties',
+    food_grade: true,
+    heat_transfer: true,
+    flash_point: 106 // °C
+  }
+};
+
+// Export renewable components
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { RENEWABLE_COMPONENTS };
+} else {
+  window.RENEWABLE_COMPONENTS = RENEWABLE_COMPONENTS;
+}
+
+/**
+ * Get renewable component data
+ * @param {string} name - Component name
+ * @returns {Object} Component data
+ */
+function getRenewableComponent(name) {
+  const key = name.toLowerCase();
+  return RENEWABLE_COMPONENTS[key] || null;
+}
+
+/**
+ * Hydrogen lower heating value calculation
+ * @param {number} mass_kg - Mass in kg
+ * @returns {number} Energy in kJ
+ */
+function calculateHydrogenLHV(mass_kg) {
+  const lHV_kJ_per_kg = 120000; // 120 kJ/g = 120,000 kJ/kg
+  return mass_kg * lHV_kJ_per_kg;
+}
+
+/**
+ * Bio-ethanol energy content
+ * @param {number} volume_L - Volume in liters
+ * @returns {number} Energy in MJ
+ */
+function calculateEthanolEnergy(volume_L) {
+  const energy_MJ_per_L = 23.4; // Lower heating value
+  return volume_L * energy_MJ_per_L;
+}
+
+/**
+ * Bio-butanol energy content (lower than ethanol)
+ * @param {number} volume_L - Volume in liters
+ * @returns {number} Energy in MJ
+ */
+function calculateButanolEnergy(volume_L) {
+  const energy_MJ_per_L = 28.2; // MJ/L LHV
+  return volume_L * energy_MJ_per_L;
+}
+
+/**
+ * Ammonia hydrogen content
+ * @param {number} mass_kg - Mass of ammonia in kg
+ * @returns {number} Hydrogen mass in kg (17.8% by weight)
+ */
+function calculateAmmoniaHydrogen(mass_kg) {
+  const hydrogen_fraction = 0.178; // 17.8% H2 by weight in NH3
+  return mass_kg * hydrogen_fraction;
+}
+
+/**
+ * Power-to-gas efficiency estimation
+ * @param {number} electricity_kWh - Input electricity in kWh
+ * @param {number} efficiency - Round-trip efficiency (default 0.75)
+ * @returns {number} Energy stored in kWh
+ */
+function calculatePowerToGas(electricity_kWh, efficiency = 0.75) {
+  return electricity_kWh * efficiency;
+}
+
+/**
+ * Solar irradiance approximation (clear sky, sea level)
+ * @param {number} altitude_m - Altitude in meters
+ * @param {number} solar_zenith - Solar zenith angle in degrees
+ * @returns {number} Irradiance in W/m²
+ */
+function calculateSolarIrradiance(altitude_m, solar_zenith) {
+  const solar_constant = 1361; // W/m² outside atmosphere
+  const airMassFactor = Math.exp(-0.0001184 * altitude_m); // Simple attenuation
+  const baseline = solar_constant * airMassFactor * Math.cos(solar_zenith * Math.PI / 180);
+  return Math.max(0, baseline);
+}
+
+// Export utilities
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { 
+    RENEWABLE_COMPONENTS, 
+    getRenewableComponent, 
+    calculateHydrogenLHV, 
+    calculateEthanolEnergy, 
+    calculateButanolEnergy, 
+    calculateAmmoniaHydrogen, 
+    calculatePowerToGas, 
+    calculateSolarIrradiance 
+  };
+} else {
+  window.getRenewableComponent = getRenewableComponent;
+  window.calculateHydrogenLHV = calculateHydrogenLHV;
+  window.calculateEthanolEnergy = calculateEthanolEnergy;
+  window.calculateButanolEnergy = calculateButanolEnergy;
+  window.calculateAmmoniaHydrogen = calculateAmmoniaHydrogen;
+  window.calculatePowerToGas = calculatePowerToGas;
+  window.calculateSolarIrradiance = calculateSolarIrradiance;
+}
+
+// Quick test
+if (typeof module !== 'undefined' && module.exports) {
+  console.log('Renewable module loaded');
+  console.log('Components:', Object.keys(RENEWABLE_COMPONENTS).length);
+  console.log('H2 LHV (1kg):', calculateHydrogenLHV(1), 'kJ');
+  console.log('EtOH energy (1L):', calculateEthanolEnergy(1), 'MJ');
+  console.log('Butanol energy (1L):', calculateButanolEnergy(1), 'MJ');
+  console.log('NH3 H2 (1kg NH3):', calculateAmmoniaHydrogen(1), 'kg H2');
+  console.log('Power-to-gas (100kWh @ 75%):', calculatePowerToGas(100), 'kWh stored');
+  console.log('Solar irradiance (sea level, zenith=0):', calculateSolarIrradiance(0, 0), 'W/m²');
+} else {
+  console.log('Browser mode: Renewable available via window.RENEWABLE_COMPONENTS');
+}

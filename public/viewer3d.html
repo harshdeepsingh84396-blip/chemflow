@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ChemFlow Studio — 3D Process Flow Viewer</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; font-family: var(--cf-font); background: var(--cf-bg); color: var(--cf-text); overflow: hidden; }
+  .layout { display: grid; grid-template-rows: 54px 1fr; height: 100vh; }
+  .body { display: grid; grid-template-columns: 310px 1fr 270px; min-height: 0; }
+  @media (max-width: 1020px) { .body { grid-template-columns: 240px 1fr; } .right-panel { display: none; } }
+
+  .side {
+    background: var(--cf-surface); border-right: 1px solid var(--cf-border);
+    overflow-y: auto; padding: 12px; display: grid; gap: 10px; align-content: start;
+  }
+  .right-panel {
+    background: var(--cf-surface); border-left: 1px solid var(--cf-border);
+    overflow-y: auto; padding: 12px; display: grid; gap: 10px; align-content: start;
+  }
+  .panel {
+    background: var(--cf-bg-elevated); border: 1px solid var(--cf-border);
+    border-radius: 10px; padding: 11px 12px;
+  }
+  .panel h3 {
+    margin: 0 0 8px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--cf-cyan, #38bdf8); display: flex; justify-content: space-between; align-items: center;
+  }
+  .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 3px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.07); }
+  .kv:last-child { border-bottom: none; }
+  .kv span:first-child { color: var(--cf-text-secondary); }
+  .kv span:last-child { font-family: var(--cf-mono); font-weight: 600; color: var(--cf-text); }
+  .muted { color: var(--cf-muted); font-size: 11.5px; }
+
+  .btn-sm {
+    background: var(--cf-surface-2); color: var(--cf-text); border: 1px solid var(--cf-border-strong);
+    border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 550; cursor: pointer;
+  }
+  .btn-sm:hover { border-color: var(--cf-accent); background: var(--cf-surface-hover); }
+  .btn-sm.active { border-color: var(--cf-teal); background: var(--cf-teal-dim); color: var(--cf-teal); }
+  .btn-exit { background: var(--cf-accent-dim); color: var(--cf-accent); border-color: rgba(56, 189, 248, 0.45); font-weight: 700; }
+  .btn-exit:hover { background: rgba(56, 189, 248, 0.28); border-color: var(--cf-accent); }
+
+  .conv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .conv-grid input, .conv-grid select, .side select {
+    width: 100%; background: var(--cf-bg); color: var(--cf-text);
+    border: 1px solid var(--cf-border-strong); border-radius: 6px; padding: 5px 7px; font-size: 11.5px;
+  }
+  .conv-out {
+    margin-top: 7px; padding: 6px 8px; border-radius: 6px; background: var(--cf-bg);
+    border: 1px solid var(--cf-border); font-family: var(--cf-mono); font-size: 11.5px; color: var(--cf-teal);
+  }
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip {
+    background: var(--cf-surface-2); border: 1px solid var(--cf-border); color: var(--cf-text-secondary);
+    border-radius: 99px; padding: 3px 8px; font-size: 10.5px; cursor: pointer;
+  }
+  .chip:hover, .chip.active { border-color: var(--cf-accent); color: var(--cf-accent); background: var(--cf-accent-dim); }
+
+  /* 3D Viewport */
+  .viewport {
+    position: relative; overflow: hidden;
+    background: radial-gradient(900px 600px at 50% 42%, #13203b 0%, #070b14 70%);
+  }
+  #view3d { width: 100%; height: 100%; display: block; cursor: grab; }
+  #view3d:active { cursor: grabbing; }
+  .hud-bottom {
+    position: absolute; left: 12px; right: 12px; bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none; gap: 10px;
+  }
+  .hud-pill {
+    pointer-events: auto; font-family: var(--cf-mono); font-size: 10.5px; color: var(--cf-text-secondary);
+    background: rgba(11, 17, 30, 0.86); border: 1px solid var(--cf-border-strong);
+    border-radius: 999px; padding: 5px 12px; backdrop-filter: blur(8px);
+  }
+  .hud-top {
+    position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 24px);
+  }
+  .cf-nav-right { gap: 8px; }
+  #btnExitTop { text-decoration: none; white-space: nowrap; padding: 5px 11px; font-size: 12px; }
+  .stream-row {
+    display: flex; justify-content: space-between; font-size: 11px; padding: 4px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  }
+  .stream-row:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="cf-nav">
+    <a class="cf-brand" href="/workbench.html"><span class="cf-brand-mark">C</span>ChemFlow Studio<span class="cf-brand-badge">ASURA 2.0</span></a>
+    <div class="cf-nav-links">
+      <a class="cf-nav-link" href="/workbench.html">Workbench</a>
+      <a class="cf-nav-link" href="/index.html">Analytics</a>
+      <a class="cf-nav-link" href="/flowsheet_editor.html">Flowsheet Editor</a>
+      <a class="cf-nav-link active" href="/viewer3d.html">3D Viewer</a>
+      <a class="cf-nav-link" href="/dashboard.html">Overview</a>
+    </div>
+    <div class="cf-nav-right">
+      <a class="cf-btn teal" id="btnExitTop" href="/workbench.html" title="Exit 3D Viewer (Esc)">← Exit 3D Viewer</a>
+      <span class="cf-status-dot" id="engineStatus">3D Engine Ready</span>
+    </div>
+  </nav>
+
+  <div class="body">
+    <!-- Left Sidebar -->
+    <aside class="side">
+      <div class="panel">
+        <h3>Plant Preset</h3>
+        <select id="presetSel">
+          <option value="mixed">Mixed-Domain Recycle Plant</option>
+          <option value="demo">Demo Plant HEN &amp; Water</option>
+        </select>
+        <div id="plantSummary" style="margin-top:8px" class="muted">Loading…</div>
+      </div>
+
+      <div class="panel">
+        <h3>10 ASURA 2.0 Domains</h3>
+        <div class="chip-wrap" id="domainChips"></div>
+        <div id="domainInfo" class="muted" style="margin-top:7px">Select a domain chip to inspect.</div>
+      </div>
+
+      <div class="panel">
+        <h3>DomainConverter</h3>
+        <div class="conv-grid">
+          <select id="cCat">
+            <option value="temperature">Temperature</option>
+            <option value="pressure">Pressure</option>
+            <option value="power">Power</option>
+            <option value="mass">Mass</option>
+            <option value="energy">Energy</option>
+          </select>
+          <input type="number" id="cVal" value="100" step="any" />
+          <select id="cFrom"></select>
+          <select id="cTo"></select>
+        </div>
+        <div class="conv-out" id="cOut">100 C = 212 F</div>
+      </div>
+
+      <div class="panel">
+        <h3>DWSIM Import (.dwxmz / .xml)</h3>
+        <input type="file" id="dwsimFile" accept=".dwxmz,.xml,.dwxm" style="width:100%;font-size:11px;color:var(--cf-muted)" />
+        <div id="dwsimMsg" class="muted" style="margin-top:6px">Upload a DWSIM file to visualize in 3D.</div>
+      </div>
+
+      <div class="panel">
+        <h3>Live Benchmarks <button class="btn-sm" id="btnBench">Run</button></h3>
+        <div id="benchOut" class="muted">Ready.</div>
+      </div>
+    </aside>
+
+    <!-- Zero-dependency Interactive 3D Canvas -->
+    <main class="viewport" id="viewport">
+      <canvas id="view3d"></canvas>
+      <div class="hud-top">
+        <button class="btn-sm btn-exit" id="btnExit3D" title="Exit 3D Viewer (Esc)">✕ Exit 3D</button>
+        <button class="btn-sm active" id="btnLabels">Labels</button>
+        <button class="btn-sm active" id="btnFlow">Flow Anim</button>
+        <button class="btn-sm" id="btnResetCam">Reset View</button>
+        <button class="btn-sm" id="btnSpin">Auto Orbit</button>
+      </div>
+      <div class="hud-bottom">
+        <span class="hud-pill">Drag to orbit · Scroll to zoom · Click unit to inspect · Esc to exit</span>
+        <span class="hud-pill" id="camHud">Yaw 38° · Pitch 26° · Zoom 1.00×</span>
+      </div>
+    </main>
+
+    <!-- Right Inspector -->
+    <aside class="right-panel">
+      <div class="panel">
+        <h3>Equipment Inspector</h3>
+        <div id="inspUnit" class="muted">Click any 3D unit in the viewport to inspect its operating state.</div>
+      </div>
+      <div class="panel">
+        <h3>Live Streams</h3>
+        <div id="streamList" class="muted">Loading…</div>
+      </div>
+      <div class="panel">
+        <h3>Global Balance</h3>
+        <div id="balBox" class="muted">Loading…</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => (n === null || n === undefined || !Number.isFinite(Number(n))) ? '—' : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+
+const COLORS = {
+  mixer: '#38bdf8',
+  flash_separator: '#60a5fa',
+  distillation: '#3b82f6',
+  water_treatment: '#2dd4bf',
+  pem_electrolyzer: '#a78bfa',
+  pump: '#38bdf8',
+  heater: '#fb923c',
+  condenser: '#22d3ee',
+  evaporator: '#f59e0b',
+  dryer_spray: '#34d399',
+  default: '#2dd4bf',
+};
+
+const state = {
+  yaw: 0.62, pitch: 0.44, zoom: 1.0, spin: false, labels: true, animate: true,
+  units: [], streams: [], selected: null, screenBoxes: [], t: 0,
+  fs: null, plant: null,
+};
+
+const canvas = $('view3d');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const vp = $('viewport');
+  canvas.width = Math.max(1, vp.clientWidth * dpr);
+  canvas.height = Math.max(1, vp.clientHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// True 3D orthographic-perspective projection (zero external libraries!)
+function project(x, y, z) {
+  const vp = $('viewport');
+  const cx = vp.clientWidth / 2;
+  const cy = vp.clientHeight / 2 + 28;
+  const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
+  const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
+  const rx = x * cosY - z * sinY;
+  const rz = x * sinY + z * cosY;
+  const ry = y * cosP - rz * sinP;
+  const depth = y * sinP + rz * cosP;
+  const scale = (36 * state.zoom) * (520 / (520 + depth * 12));
+  return { sx: cx + rx * scale, sy: cy - ry * scale, depth, scale };
+}
+
+function drawGrid() {
+  ctx.lineWidth = 1;
+  for (let i = -14; i <= 14; i += 2) {
+    const major = i === 0;
+    ctx.strokeStyle = major ? 'rgba(56,189,248,0.24)' : 'rgba(148,163,184,0.09)';
+    const a = project(i, 0, -10), b = project(i, 0, 10);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  }
+  for (let k = -10; k <= 10; k += 2) {
+    ctx.strokeStyle = k === 0 ? 'rgba(45,212,191,0.24)' : 'rgba(148,163,184,0.09)';
+    const a = project(-14, 0, k), b = project(14, 0, k);
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  }
+}
+
+function drawBox3D(x, y, z, w, h, d, color, selected) {
+  const hw = w / 2, hd = d / 2;
+  const pts = [
+    project(x - hw, y, z - hd), project(x + hw, y, z - hd),
+    project(x + hw, y, z + hd), project(x - hw, y, z + hd),
+    project(x - hw, y + h, z - hd), project(x + hw, y + h, z - hd),
+    project(x + hw, y + h, z + hd), project(x - hw, y + h, z + hd),
+  ];
+  const faces = [
+    { idx: [0, 1, 2, 3], shade: 0.30 },
+    { idx: [4, 5, 6, 7], shade: 1.00 },
+    { idx: [0, 1, 5, 4], shade: 0.62 },
+    { idx: [1, 2, 6, 5], shade: 0.78 },
+    { idx: [2, 3, 7, 6], shade: 0.56 },
+    { idx: [3, 0, 4, 7], shade: 0.70 },
+  ];
+  faces.sort((f1, f2) =>
+    f2.idx.reduce((s, i) => s + pts[i].depth, 0) - f1.idx.reduce((s, i) => s + pts[i].depth, 0)
+  );
+  const base = hexToRgb(color);
+  for (const f of faces) {
+    ctx.beginPath();
+    f.idx.forEach((pi, k) => (k ? ctx.lineTo(pts[pi].sx, pts[pi].sy) : ctx.moveTo(pts[pi].sx, pts[pi].sy)));
+    ctx.closePath();
+    const r = Math.min(255, Math.round(base.r * f.shade));
+    const g = Math.min(255, Math.round(base.g * f.shade));
+    const b = Math.min(255, Math.round(base.b * f.shade));
+    ctx.fillStyle = `rgba(${r},${g},${b},0.92)`;
+    ctx.fill();
+    ctx.strokeStyle = selected ? '#f8fafc' : 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = selected ? 1.8 : 0.9;
+    ctx.stroke();
+  }
+  const top = project(x, y + h + 0.55, z);
+  const minX = Math.min(...pts.map((p) => p.sx)), maxX = Math.max(...pts.map((p) => p.sx));
+  const minY = Math.min(...pts.map((p) => p.sy)), maxY = Math.max(...pts.map((p) => p.sy));
+  return { top, bounds: { minX, maxX, minY, maxY } };
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function unitDims(type) {
+  const t = (type || '').toLowerCase();
+  if (t.includes('distill') || t.includes('column')) return { w: 1.5, h: 5.4, d: 1.5 };
+  if (t.includes('flash') || t.includes('evap')) return { w: 1.9, h: 3.8, d: 1.9 };
+  if (t.includes('water') || t.includes('treat')) return { w: 2.3, h: 2.8, d: 2.0 };
+  if (t.includes('elec')) return { w: 2.4, h: 2.3, d: 1.8 };
+  if (t.includes('pump')) return { w: 1.6, h: 1.6, d: 1.6 };
+  return { w: 2.0, h: 2.5, d: 1.8 };
+}
+
+function drawScene() {
+  const vp = $('viewport');
+  ctx.clearRect(0, 0, vp.clientWidth, vp.clientHeight);
+  drawGrid();
+
+  const unitById = Object.fromEntries(state.units.map((u) => [u.id, u]));
+
+  // Draw 3D pipes & animated particles
+  for (const s of state.streams) {
+    const a = unitById[s.from], b = unitById[s.to];
+    if (!a || !b) continue;
+    const isTear = !!s.isTear;
+    const col = s.phase === 'vapor' ? '#38bdf8' : isTear ? '#fb923c' : '#2dd4bf';
+    const yPipe = isTear ? 0.45 : 1.5;
+    const zMid = isTear ? Math.max(a.z, b.z) + 3.2 : (a.z + b.z) / 2;
+    const waypoints = isTear
+      ? [[a.x, yPipe, a.z], [a.x, yPipe, zMid], [b.x, yPipe, zMid], [b.x, yPipe, b.z]]
+      : [[a.x, yPipe, a.z], [(a.x + b.x) / 2, yPipe, a.z], [(a.x + b.x) / 2, yPipe, b.z], [b.x, yPipe, b.z]];
+    const projPts = waypoints.map(([x, y, z]) => project(x, y, z));
+
+    ctx.beginPath();
+    projPts.forEach((p, i) => (i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy)));
+    ctx.strokeStyle = col;
+    ctx.lineWidth = isTear ? 2.2 : 2.6;
+    ctx.setLineDash(isTear ? [6, 5] : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (state.animate) {
+      for (let k = 0; k < 3; k++) {
+        const u = ((state.t * 0.28 + k / 3) % 1) * (projPts.length - 1);
+        const idx = Math.min(projPts.length - 2, Math.floor(u));
+        const frac = u - idx;
+        const px = projPts[idx].sx + (projPts[idx + 1].sx - projPts[idx].sx) * frac;
+        const py = projPts[idx].sy + (projPts[idx + 1].sy - projPts[idx].sy) * frac;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+  }
+
+  // Depth-sort & draw 3D units
+  const sorted = [...state.units].sort((u1, u2) =>
+    project(u2.x, 0, u2.z).depth - project(u1.x, 0, u1.z).depth
+  );
+  state.screenBoxes = [];
+  for (const u of sorted) {
+    const dim = unitDims(u.type);
+    const col = COLORS[u.type] || COLORS.default;
+    // Soft ground shadow
+    const sh = project(u.x, 0, u.z);
+    ctx.beginPath();
+    ctx.ellipse(sh.sx, sh.sy + 4, dim.w * 20 * state.zoom, dim.d * 10 * state.zoom, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.fill();
+
+    const { top, bounds } = drawBox3D(u.x, 0, u.z, dim.w, dim.h, dim.d, col, state.selected === u.id);
+    state.screenBoxes.push({ unit: u, bounds });
+
+    if (state.labels) {
+      const label = u.id;
+      const sub = u.T ? `${u.T.toFixed(0)} K` : (u.type || '').replace(/_/g, ' ');
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      const w = Math.max(ctx.measureText(label).width, ctx.measureText(sub).width) + 16;
+      const lx = top.sx - w / 2, ly = top.sy - 32;
+      ctx.fillStyle = state.selected === u.id ? 'rgba(56,189,248,0.22)' : 'rgba(9,14,26,0.88)';
+      ctx.strokeStyle = state.selected === u.id ? '#38bdf8' : 'rgba(148,163,184,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(lx, ly, w, 30, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#eef2f9'; ctx.textAlign = 'center';
+      ctx.fillText(label, top.sx, ly + 12);
+      ctx.font = '9.5px ui-monospace, monospace';
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillText(sub, top.sx, ly + 24);
+    }
+  }
+
+  $('camHud').textContent = `Yaw ${Math.round((state.yaw * 180) / Math.PI)}° · Pitch ${Math.round((state.pitch * 180) / Math.PI)}° · Zoom ${state.zoom.toFixed(2)}×`;
+}
+
+function tick() {
+  if (state.animate) state.t += 0.016;
+  if (state.spin) state.yaw += 0.004;
+  drawScene();
+  requestAnimationFrame(tick);
+}
+
+// Pointer controls (orbit + click select + scroll zoom)
+let drag = false, moved = false, lx = 0, ly = 0;
+canvas.addEventListener('pointerdown', (e) => { drag = true; moved = false; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly;
+  if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+  state.yaw += dx * 0.008;
+  state.pitch = Math.max(0.12, Math.min(1.25, state.pitch + dy * 0.007));
+  lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('pointerup', (e) => {
+  if (drag && !moved) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const hit = [...state.screenBoxes].reverse().find((b) => x >= b.bounds.minX && x <= b.bounds.maxX && y >= b.bounds.minY && y <= b.bounds.maxY);
+    state.selected = hit ? hit.unit.id : null;
+    renderInspector();
+  }
+  drag = false;
+});
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  state.zoom = Math.max(0.55, Math.min(2.2, state.zoom + (e.deltaY < 0 ? 0.1 : -0.1)));
+}, { passive: false });
+
+function renderInspector() {
+  const u = state.units.find((x) => x.id === state.selected);
+  $('inspUnit').innerHTML = u ? `
+    <div class="kv"><span>Unit ID</span><span>${u.id}</span></div>
+    <div class="kv"><span>Type</span><span>${u.type}</span></div>
+    <div class="kv"><span>Domain</span><span>${u.domain || 'core'}</span></div>
+    ${u.T !== undefined ? `<div class="kv"><span>Temp</span><span>${fmt(u.T, 1)} K</span></div>` : ''}
+    ${u.P !== undefined ? `<div class="kv"><span>Pressure</span><span>${fmt(u.P, 2)} bar</span></div>` : ''}
+    ${u.duty !== undefined ? `<div class="kv"><span>Duty</span><span>${fmt(u.duty, 1)} kW</span></div>` : ''}
+    ${u.power !== undefined ? `<div class="kv"><span>Power</span><span>${fmt(u.power, 2)} kW</span></div>` : ''}
+  ` : '<span class="muted">Click any 3D unit in the viewport to inspect its operating state.</span>';
+}
+
+function applyPreset(kind) {
+  if (kind === 'demo' && state.plant) {
+    state.units = state.plant.units.map((u, i) => ({
+      id: u.name, type: u.type, domain: 'demo-plant', T: u.T, P: u.P, duty: u.duty, power: u.power,
+      x: (i - (state.plant.units.length - 1) / 2) * 4.6, z: i % 2 ? 1.5 : -1.5,
+    }));
+    state.streams = state.units.slice(0, -1).map((u, i) => ({
+      id: `S${i + 1}`, from: u.id, to: state.units[i + 1].id, phase: 'liquid', m_dot_kg_s: u.m_dot ?? 10,
+    }));
+    $('plantSummary').innerHTML = `<div class="kv"><span>Units</span><span>${state.units.length}</span></div><div class="kv"><span>CAPEX</span><span>$${Math.round(state.plant.installedCAPEX).toLocaleString()}</span></div>`;
+  } else if (state.fs) {
+    const coords = { 'M-101': [-8.5, 0], 'FL-101': [-3.0, -0.5], 'WT-101': [3.0, 0.5], 'EL-101': [8.5, 0] };
+    state.units = (state.fs.nodes || []).map((n, i) => ({
+      id: n.id, type: n.type, domain: n.domain,
+      x: coords[n.id]?.[0] ?? (i - 1.5) * 5, z: coords[n.id]?.[1] ?? 0,
+    }));
+    state.streams = (state.fs.edges || []).map((e) => ({ ...e, ...(state.fs.streams?.[e.id] || {}) }));
+    $('plantSummary').innerHTML = `<div class="kv"><span>Units</span><span>${state.units.length}</span></div><div class="kv"><span>Streams</span><span>${state.streams.length}</span></div><div class="kv"><span>Solver</span><span style="color:var(--cf-good)">${state.fs.activeMethod || 'wegstein'}</span></div>`;
+    const b = state.fs.balances || {};
+    $('balBox').innerHTML = `<div class="kv"><span>Mass In</span><span>${fmt(b.totalMassIn_kg_s, 2)} kg/s</span></div><div class="kv"><span>Mass Out</span><span>${fmt(b.totalMassOut_kg_s, 2)} kg/s</span></div><div class="kv"><span>Rel. Error</span><span style="color:var(--cf-good)">${(b.relativeMassError ?? 0).toExponential(1)}</span></div>`;
+  }
+  $('streamList').innerHTML = state.streams.map((s) =>
+    `<div class="stream-row"><span><strong>${s.id.split('_')[0]}</strong> ${s.from} → ${s.to}</span><span style="font-family:var(--cf-mono);color:var(--cf-teal)">${fmt(s.m_dot_kg_s, 2)} kg/s</span></div>`
+  ).join('');
+  state.selected = null;
+  renderInspector();
+}
+
+// Exit 3D viewer (button, top-nav link, and Escape key)
+function exit3D() {
+  if (window.history.length > 1) window.history.back();
+  else window.location.href = '/workbench.html';
+}
+$('btnExit3D').onclick = exit3D;
+$('btnExitTop').onclick = (e) => { e.preventDefault(); exit3D(); };
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const tag = (e.target && e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+  exit3D();
+});
+
+// Toolbar buttons
+$('btnLabels').onclick = (e) => { state.labels = !state.labels; e.target.classList.toggle('active', state.labels); };
+$('btnFlow').onclick = (e) => { state.animate = !state.animate; e.target.classList.toggle('active', state.animate); };
+$('btnSpin').onclick = (e) => { state.spin = !state.spin; e.target.classList.toggle('active', state.spin); };
+$('btnResetCam').onclick = () => { state.yaw = 0.62; state.pitch = 0.44; state.zoom = 1.0; state.spin = false; $('btnSpin').classList.remove('active'); };
+$('presetSel').onchange = (e) => applyPreset(e.target.value);
+
+// DomainConverter
+const CONV = { temperature: ['C', 'F', 'K'], pressure: ['Pa', 'bar', 'atm', 'psi'], power: ['W', 'kW', 'hp'], mass: ['kg', 'lbs'], energy: ['J', 'kWh', 'BTU'] };
+function populateConv() {
+  const units = CONV[$('cCat').value];
+  $('cFrom').innerHTML = units.map((u) => `<option>${u}</option>`).join('');
+  $('cTo').innerHTML = units.map((u, i) => `<option ${i === 1 ? 'selected' : ''}>${u}</option>`).join('');
+  runConv();
+}
+async function runConv() {
+  const cat = $('cCat').value, val = Number($('cVal').value) || 0, from = $('cFrom').value, to = $('cTo').value;
+  try {
+    const r = await fetch(`/api/asura2/convert?category=${cat}&value=${val}&from=${from}&to=${to}`);
+    const d = await r.json();
+    $('cOut').textContent = `${val} ${from} = ${fmt(d.result ?? d.value, 3)} ${to}`;
+  } catch { $('cOut').textContent = 'Conversion error'; }
+}
+$('cCat').onchange = populateConv; $('cVal').oninput = runConv; $('cFrom').onchange = runConv; $('cTo').onchange = runConv;
+
+// DWSIM import
+$('dwsimFile').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  $('dwsimMsg').textContent = `Importing ${file.name}…`;
+  try {
+    const r = await fetch(`/api/import/dwsim?filename=${encodeURIComponent(file.name)}`, { method: 'POST', body: await file.arrayBuffer() });
+    const d = await r.json();
+    $('dwsimMsg').innerHTML = `<span style="color:var(--cf-good)">Loaded ${d.units?.length ?? 0} units, ${d.compounds?.length ?? 0} compounds (${d.primaryThermoModel})</span>`;
+    if (d.units?.length) {
+      state.units = d.units.map((u, i) => ({ id: u.id || u.name, type: u.type, domain: 'dwsim', x: (i - (d.units.length - 1) / 2) * 4.8, z: 0 }));
+      state.streams = (d.connections || []).map((c, i) => ({ id: `D${i + 1}`, from: c.from, to: c.to, phase: 'liquid' }));
+    }
+  } catch (err) { $('dwsimMsg').textContent = 'Error: ' + err.message; }
+};
+
+// Benchmarks
+$('btnBench').onclick = async () => {
+  const r = await fetch('/api/asura2/benchmarks');
+  const d = await r.json();
+  $('benchOut').innerHTML = `<span style="color:var(--cf-good);font-weight:650">${d.passed}/${d.total} PASSED (${d.successRate})</span>`;
+};
+
+(async function init() {
+  populateConv();
+  try {
+    const [fs, plant, dom] = await Promise.all([
+      fetch('/api/asura2/flowsheet').then((r) => r.json()),
+      fetch('/api/plant').then((r) => r.json()),
+      fetch('/api/asura2/domains').then((r) => r.json()),
+    ]);
+    state.fs = fs; state.plant = plant;
+    applyPreset('mixed');
+    $('domainChips').innerHTML = (dom.domains || []).map((d) => `<button class="chip" data-name="${d.name}" data-focus="${d.focus}" data-cnt="${d.componentCount}">${d.name}</button>`).join('');
+    document.querySelectorAll('.chip').forEach((ch) => {
+      ch.onclick = () => {
+        document.querySelectorAll('.chip').forEach((x) => x.classList.remove('active'));
+        ch.classList.add('active');
+        $('domainInfo').innerHTML = `<strong>${ch.dataset.name}</strong><br>${ch.dataset.focus}<br><span style="color:var(--cf-teal)">${ch.dataset.cnt} verified components</span>`;
+      };
+    });
+    $('engineStatus').textContent = '3D Engine Live · 0 CDN deps';
+  } catch (err) {
+    $('engineStatus').textContent = 'Error: ' + err.message;
+    $('engineStatus').classList.add('error');
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

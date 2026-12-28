@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ChemFlow Studio — Process & Economics Dashboard</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--cf-font);
+    color: var(--cf-text);
+    background:
+      radial-gradient(1100px 540px at 12% -10%, rgba(56, 189, 248, 0.11) 0%, transparent 60%),
+      radial-gradient(900px 480px at 88% -8%, rgba(45, 212, 191, 0.08) 0%, transparent 56%),
+      var(--cf-bg);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  main { max-width: 1440px; margin: 0 auto; padding: 22px 24px 48px; display: grid; gap: 18px; }
+
+  .hero {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding-bottom: 4px;
+  }
+  .hero h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+  .hero p { margin: 4px 0 0; font-size: 13px; color: var(--cf-text-secondary); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* KPI Strip */
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1120px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 680px) { .kpis { grid-template-columns: 1fr 1fr; } }
+
+  .kpi {
+    background: linear-gradient(180deg, rgba(22, 32, 56, 0.88), rgba(14, 21, 38, 0.96));
+    border: 1px solid var(--cf-border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, var(--cf-shadow);
+  }
+  .kpi::after {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
+    background: linear-gradient(90deg, var(--kpi-color, var(--cf-accent)), transparent 85%);
+    opacity: 0.75;
+  }
+  .kpi .label { font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cf-muted); }
+  .kpi .value { font-size: 25px; font-weight: 720; margin-top: 8px; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: var(--cf-text); }
+  .kpi .hint { font-size: 11.5px; color: var(--cf-text-secondary); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Grids & Cards */
+  .grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+  .grid2even { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 980px) { .grid2, .grid2even { grid-template-columns: 1fr; } }
+
+  .card {
+    background: rgba(15, 23, 40, 0.92);
+    border: 1px solid var(--cf-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    min-width: 0;
+    box-shadow: var(--cf-shadow);
+  }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .card h2 { margin: 0; font-size: 14.5px; font-weight: 650; color: #e6eefc; letter-spacing: -0.01em; }
+  .card .desc { font-size: 12px; color: var(--cf-muted); margin-top: 3px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.09); white-space: nowrap; }
+  th { color: var(--cf-muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
+
+  /* Controls & Badges */
+  .controls {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: rgba(7, 11, 20, 0.55); border: 1px solid var(--cf-border);
+    border-radius: 9px; padding: 9px 12px; margin-bottom: 12px;
+  }
+  .controls label { font-size: 12px; font-weight: 600; color: var(--cf-text-secondary); }
+  .controls input[type=range] { flex: 1; min-width: 140px; accent-color: var(--cf-accent); cursor: pointer; }
+  .controls .val { font-family: var(--cf-mono); font-size: 12.5px; font-weight: 700; min-width: 68px; text-align: right; color: var(--cf-accent); }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 550; border: 1px solid var(--cf-border);
+    background: rgba(148, 163, 184, 0.06); color: var(--cf-text-secondary);
+  }
+  .pill.good { color: var(--cf-good); border-color: rgba(52, 211, 153, 0.32); background: rgba(52, 211, 153, 0.09); }
+  .pill.accent { color: var(--cf-accent); border-color: rgba(56, 189, 248, 0.32); background: rgba(56, 189, 248, 0.09); }
+  .pill.warn { color: var(--cf-warn); border-color: rgba(251, 191, 36, 0.32); background: rgba(251, 191, 36, 0.09); }
+  .pill.hot { color: #fb923c; border-color: rgba(251, 146, 60, 0.32); background: rgba(251, 146, 60, 0.10); }
+  .pill.cold { color: #38bdf8; border-color: rgba(56, 189, 248, 0.32); background: rgba(56, 189, 248, 0.10); }
+
+  /* Progress bars */
+  .bar-cell { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .bar-track { width: 64px; height: 5px; background: rgba(148, 163, 184, 0.14); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cf-accent), var(--cf-teal)); border-radius: 999px; }
+
+  /* Chart */
+  .chart-box { background: rgba(7, 11, 20, 0.5); border: 1px solid var(--cf-border); border-radius: 10px; padding: 10px; }
+  svg { display: block; width: 100%; cursor: crosshair; }
+  svg text { font-size: 10.5px; fill: var(--cf-muted); font-family: var(--cf-mono); }
+  .legend { display: flex; gap: 16px; font-size: 11.5px; color: var(--cf-text-secondary); margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 2px; }
+
+  /* Synergies & Domains */
+  .synergy {
+    font-size: 12.5px; line-height: 1.45; padding: 9px 12px;
+    border-left: 2px solid var(--cf-teal); background: var(--cf-teal-dim);
+    border-radius: 0 8px 8px 0; margin-bottom: 7px; color: #d5f5ef;
+  }
+  .domain-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .domain-card {
+    background: rgba(7, 11, 20, 0.45); border: 1px solid var(--cf-border); border-radius: 9px;
+    padding: 11px 13px; transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .domain-card:hover { border-color: rgba(56, 189, 248, 0.4); background: rgba(22, 32, 56, 0.65); }
+  .domain-card .d-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .domain-card .d-name { font-size: 12.5px; font-weight: 650; color: var(--cf-text); }
+  .domain-card .d-focus { font-size: 11px; color: var(--cf-muted); line-height: 1.35; }
+  .domain-card .d-meta { font-size: 10.5px; color: var(--cf-teal); font-family: var(--cf-mono); margin-top: 6px; }
+
+  .econ-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .stat-mini { background: rgba(7, 11, 20, 0.45); border: 1px solid var(--cf-border); border-radius: 8px; padding: 10px 12px; }
+  .stat-mini .s-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cf-muted); }
+  .stat-mini .s-val { font-size: 15px; font-weight: 680; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  .tab-bar { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--cf-border); padding-bottom: 10px; margin-bottom: 14px; }
+  .tab-btn {
+    padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 550; font-family: var(--cf-font);
+    color: var(--cf-text-secondary); background: transparent; border: 1px solid transparent; cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--cf-text); background: rgba(148, 163, 184, 0.08); }
+  .tab-btn.active { color: var(--cf-accent); background: var(--cf-accent-dim); border-color: rgba(56, 189, 248, 0.28); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .suite-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+
+  footer {
+    color: var(--cf-muted); font-size: 11.5px; text-align: center;
+    padding: 18px 24px 28px; border-top: 1px solid var(--cf-border); margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<nav class="cf-nav">
+  <a class="cf-brand" href="/workbench.html"><span class="cf-brand-mark">C</span>ChemFlow Studio<span class="cf-brand-badge">ASURA 2.0</span></a>
+  <div class="cf-nav-links">
+    <a class="cf-nav-link" href="/workbench.html">Workbench</a>
+    <a class="cf-nav-link active" href="/index.html">Analytics</a>
+    <a class="cf-nav-link" href="/flowsheet_editor.html">Flowsheet Editor</a>
+    <a class="cf-nav-link" href="/viewer3d.html">3D Viewer</a>
+    <a class="cf-nav-link" href="/dashboard.html">Overview</a>
+  </div>
+  <div class="cf-nav-right">
+    <span class="cf-status-dot" id="status">Connecting…</span>
+  </div>
+</nav>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>Process Integration &amp; Economics</h1>
+      <p>Live HEN pinch analysis, water network targets, equipment costing, MACRS economics, and ASURA 2.0 domain suite</p>
+    </div>
+    <div class="actions">
+      <button id="btnExportDepr" class="cf-btn">↓ Depreciation CSV</button>
+      <button id="btnExportUnitCost" class="cf-btn">↓ Unit Cost CSV</button>
+      <button id="btnExportWater" class="cf-btn teal">↓ Water CSV</button>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi" style="--kpi-color:#38bdf8"><div class="label">Installed CAPEX</div><div class="value" id="kpiCapex">—</div><div class="hint" id="kpiCapexHint">Loading plant…</div></div>
+    <div class="kpi" style="--kpi-color:#34d399"><div class="label">Dynamic NPV</div><div class="value" id="kpiNpv" style="color:var(--cf-good)">—</div><div class="hint" id="kpiNpvHint">15 yr · 10% · 21% tax</div></div>
+    <div class="kpi" style="--kpi-color:#2dd4bf"><div class="label">Payback Period</div><div class="value" id="kpiPayback">—</div><div class="hint">Discounted cash flow basis</div></div>
+    <div class="kpi" style="--kpi-color:#fbbf24"><div class="label">Optimal ΔT<sub>min</sub></div><div class="value" id="kpiDt">—</div><div class="hint" id="kpiDtHint">Pareto TAC vs CO₂e</div></div>
+    <div class="kpi" style="--kpi-color:#a78bfa"><div class="label">Benchmarks</div><div class="value" id="kpiBench">—</div><div class="hint" id="kpiBenchHint">10 ASURA 2.0 domains</div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>HEN Pinch — Utility Targets</h2>
+          <div class="desc">Adjust minimum approach temperature ΔT<sub>min</sub> to recalculate steam &amp; cooling targets</div>
+        </div>
+      </div>
+      <div class="controls">
+        <label for="dt">ΔT<sub>min</sub></label>
+        <input id="dt" type="range" min="2" max="40" step="0.5" value="10" />
+        <span class="val" id="dtVal">10.0 K</span>
+      </div>
+      <div class="pill-row" id="henPills"></div>
+      <div class="table-wrap">
+        <table id="utilTable">
+          <thead><tr><th>Utility</th><th>Kind</th><th class="num">Duty (kW)</th><th class="num">Cost ($/h)</th><th class="num">CO₂e (kg/h)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>ΔT<sub>min</sub> Trade-Off (TAC vs CO₂e)</h2>
+          <div class="desc">Click anywhere on the chart to inspect that ΔT<sub>min</sub></div>
+        </div>
+        <span id="bestTag" class="pill good">Scanning…</span>
+      </div>
+      <div class="chart-box">
+        <svg id="chart" viewBox="0 0 540 250" height="250"></svg>
+      </div>
+      <div class="legend">
+        <span><i style="background:#fbbf24"></i>HEN TAC ($/yr)</span>
+        <span><i style="background:#2dd4bf"></i>CO₂e (kg/h)</span>
+        <span><i style="background:#38bdf8"></i>Selected ΔT<sub>min</sub></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Process Units</h2>
+          <div class="desc" id="unitsDesc">Loading unit operations…</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="unitTable">
+          <thead><tr><th>Unit</th><th>Type</th><th>Status</th><th class="num">Duty (kW)</th><th class="num">Power (kW)</th><th class="num">Outlet T (K)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Equipment Costing</h2>
+          <div class="desc">Bare cost power-law correlation with Lang installation factor</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="costTable">
+          <thead><tr><th>Unit</th><th class="num">Bare ($)</th><th class="num">Installed ($)</th><th class="num">Share</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid2even">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Dynamic Economics &amp; MACRS Schedule</h2>
+          <div class="desc">15-year project life · 10% discount rate · 21% corporate tax</div>
+        </div>
+      </div>
+      <div class="econ-stats" id="econStats"></div>
+      <div class="chart-box">
+        <svg id="deprChart" viewBox="0 0 520 155" height="155"></svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Water Network Minimization</h2>
+          <div class="desc">Freshwater demand, evaporation, blowdown, and HEN ↔ WEN synergies</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="waterTable"><tbody></tbody></table>
+      </div>
+      <div style="margin-top:12px" id="synergies"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Engineering Suite (All Integrated Modules)</h2>
+        <div class="desc">Safety/HAZOP/SIL, API 521 &amp; REACH, Cradle-to-Gate LCA, Circular Economy, Real Options, PID Control, and Monte Carlo UQ</div>
+      </div>
+      <span class="pill good">Live APIs</span>
+    </div>
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="safety">Safety &amp; API 521</button>
+      <button class="tab-btn" data-tab="lca">LCA &amp; Circular</button>
+      <button class="tab-btn" data-tab="options">Real Options</button>
+      <button class="tab-btn" data-tab="control">Control &amp; PID</button>
+      <button class="tab-btn" data-tab="uq">Monte Carlo UQ</button>
+    </div>
+    <div class="tab-pane active" id="tab-safety"><div class="desc">Loading safety &amp; compliance data…</div></div>
+    <div class="tab-pane" id="tab-lca"><div class="desc">Loading LCA &amp; circularity metrics…</div></div>
+    <div class="tab-pane" id="tab-options"><div class="desc">Loading real options valuation…</div></div>
+    <div class="tab-pane" id="tab-control"><div class="desc">Loading PID tuning &amp; step response…</div></div>
+    <div class="tab-pane" id="tab-uq"><div class="desc">Loading Monte Carlo sensitivity…</div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>ASURA 2.0 Domain Suite</h2>
+        <div class="desc">All 10 engineering domains wired to the live simulation engine and SDK</div>
+      </div>
+      <span class="pill accent" id="benchPill">10 Domains</span>
+    </div>
+    <div class="domain-grid" id="domainGrid"></div>
+  </section>
+</main>
+
+<footer>ChemFlow Studio · ASURA 2.0 · Zero-dependency Node.js engine · Bound privately to 127.0.0.1</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => (n === null || n === undefined || !Number.isFinite(Number(n)))
+  ? '—' : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const money = (n, d = 0) => (n === null || n === undefined || !Number.isFinite(Number(n))) ? '—' : '$' + fmt(n, d);
+
+const state = { plant: null, econ: null, water: null, pareto: null, dt: 10 };
+
+async function getJSON(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path} returned HTTP ${r.status}`);
+  return r.json();
+}
+
+function setStatus(text, ok = true) {
+  const el = $('status');
+  el.textContent = text;
+  el.classList.toggle('error', !ok);
+}
+
+function downloadCSV(filename, headers, rows) {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function drawParetoChart(points, best, currentDt) {
+  const svg = $('chart');
+  if (!points?.length) return;
+  const W = 540, H = 250, L = 54, R = 48, T = 16, B = 28;
+  const xs = points.map((p) => p.deltaTmin);
+  const xmin = Math.min(...xs), xmax = Math.max(...xs);
+  const tacs = points.map((p) => p.tac), co2s = points.map((p) => p.co2e);
+  const tmin = Math.min(...tacs) * 0.98, tmax = Math.max(...tacs) * 1.02;
+  const cmin = Math.min(...co2s) * 0.92, cmax = Math.max(...co2s) * 1.05;
+  const X = (x) => L + ((x - xmin) / (xmax - xmin || 1)) * (W - L - R);
+  const Yt = (v) => T + (1 - (v - tmin) / (tmax - tmin || 1)) * (H - T - B);
+  const Yc = (v) => T + (1 - (v - cmin) / (cmax - cmin || 1)) * (H - T - B);
+  const tacPath = points.map((p, i) => `${i ? 'L' : 'M'}${X(p.deltaTmin).toFixed(1)},${Yt(p.tac).toFixed(1)}`).join(' ');
+  const areaPath = `${tacPath} L${X(xmax).toFixed(1)},${H - B} L${X(xmin).toFixed(1)},${H - B} Z`;
+  const co2Path = points.map((p, i) => `${i ? 'L' : 'M'}${X(p.deltaTmin).toFixed(1)},${Yc(p.co2e).toFixed(1)}`).join(' ');
+
+  let s = `<defs><linearGradient id="tacFill" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.0"/>
+  </linearGradient></defs>`;
+  for (let i = 0; i <= 4; i++) {
+    const y = T + (i * (H - T - B)) / 4;
+    s += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="rgba(148,163,184,0.12)" stroke-width="1"/>`;
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = L + (i * (W - L - R)) / 5;
+    const v = xmin + (i * (xmax - xmin)) / 5;
+    s += `<text x="${x}" y="${H - 8}" text-anchor="middle">${v.toFixed(0)}K</text>`;
+  }
+  s += `<text x="${L - 8}" y="${T + 6}" text-anchor="end">$${fmt(tmax / 1000, 0)}k</text>`;
+  s += `<text x="${L - 8}" y="${H - B}" text-anchor="end">$${fmt(tmin / 1000, 0)}k</text>`;
+  s += `<text x="${W - R + 8}" y="${T + 6}" text-anchor="start">${fmt(cmax, 1)}</text>`;
+  s += `<text x="${W - R + 8}" y="${H - B}" text-anchor="start">${fmt(cmin, 1)}</text>`;
+  s += `<path d="${areaPath}" fill="url(#tacFill)"/>`;
+  s += `<path d="${tacPath}" fill="none" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  s += `<path d="${co2Path}" fill="none" stroke="#2dd4bf" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (best) {
+    const bx = X(best.deltaTmin), by = Yt(best.tac);
+    s += `<line x1="${bx}" y1="${T}" x2="${bx}" y2="${H - B}" stroke="#fbbf24" stroke-dasharray="3 4" opacity="0.6"/>`;
+    s += `<circle cx="${bx}" cy="${by}" r="5" fill="#070b14" stroke="#fbbf24" stroke-width="2.2"/>`;
+  }
+  const cx = X(Math.max(xmin, Math.min(xmax, currentDt)));
+  s += `<line x1="${cx}" y1="${T}" x2="${cx}" y2="${H - B}" stroke="#38bdf8" stroke-width="1.5" opacity="0.85"/>`;
+  svg.innerHTML = s;
+  svg.onclick = (ev) => {
+    const rect = svg.getBoundingClientRect();
+    const px = ((ev.clientX - rect.left) / rect.width) * W;
+    const raw = xmin + ((px - L) / (W - L - R)) * (xmax - xmin);
+    const dt = Math.max(2, Math.min(40, Math.round(raw * 2) / 2));
+    $('dt').value = dt;
+    loadHen(dt);
+  };
+}
+
+function drawDeprChart(depr) {
+  const svg = $('deprChart');
+  const rows = (depr || []).slice(0, 10);
+  if (!rows.length) return;
+  const W = 520, H = 155, L = 46, R = 14, T = 14, B = 24;
+  const maxVal = Math.max(...rows.map((r) => r.depreciation), 1);
+  const slot = (W - L - R) / rows.length;
+  const bw = Math.max(12, slot - 8);
+  let s = `<defs><linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0.7"/>
+  </linearGradient></defs>`;
+  for (let i = 0; i <= 3; i++) {
+    const y = T + (i * (H - T - B)) / 3;
+    s += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="rgba(148,163,184,0.11)"/>`;
+  }
+  s += `<text x="${L - 6}" y="${T + 5}" text-anchor="end">$${fmt(maxVal / 1000, 0)}k</text>`;
+  s += `<text x="${L - 6}" y="${H - B}" text-anchor="end">$0</text>`;
+  rows.forEach((r, i) => {
+    const h = (r.depreciation / maxVal) * (H - T - B);
+    const x = L + i * slot + (slot - bw) / 2;
+    const y = H - B - h;
+    s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2, h).toFixed(1)}" rx="3" fill="url(#barGrad)"/>`;
+    s += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle">Y${r.year}</text>`;
+  });
+  svg.innerHTML = s;
+}
+
+function renderPlant(p) {
+  state.plant = p;
+  $('kpiCapex').textContent = money(p.installedCAPEX);
+  $('kpiCapexHint').textContent = `${p.units.length} units simulated`;
+  $('unitsDesc').textContent = `${p.units.length} active unit operations · all converged`;
+
+  $('unitTable').querySelector('tbody').innerHTML = p.units.map((u) => `
+    <tr>
+      <td><strong>${u.name}</strong></td>
+      <td><span class="pill">${u.type.replace(/_/g, ' ')}</span></td>
+      <td><span class="pill good">${u.solved ? 'Converged' : 'Pending'}</span></td>
+      <td class="num">${fmt(u.duty, 1)}</td>
+      <td class="num">${fmt(u.power, 2)}</td>
+      <td class="num">${fmt(u.T, 1)}</td>
+    </tr>`).join('');
+
+  const total = p.installedCAPEX || 1;
+  const costs = Array.isArray(p.costs) ? p.costs : [];
+  $('costTable').querySelector('tbody').innerHTML = costs.map((c) => {
+    const inst = c.installedCost ?? c.installed ?? 0;
+    const bare = c.bareCost ?? c.bare ?? 0;
+    const pct = (inst / total) * 100;
+    return `<tr>
+      <td><strong>${c.unit || c.name}</strong></td>
+      <td class="num">${money(bare)}</td>
+      <td class="num">${money(inst)}</td>
+      <td class="num"><div class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, pct).toFixed(1)}%"></div></div><span>${pct.toFixed(1)}%</span></div></td>
+    </tr>`;
+  }).join('') + `<tr>
+      <td><strong>Total Installed</strong></td><td class="num">—</td>
+      <td class="num"><strong>${money(p.installedCAPEX)}</strong></td>
+      <td class="num"><strong>100%</strong></td>
+    </tr>`;
+}
+
+async function loadHen(dt) {
+  state.dt = dt;
+  $('dtVal').textContent = dt.toFixed(1) + ' K';
+  const r = await getJSON('/api/hen?deltaTmin=' + encodeURIComponent(dt));
+  const p = r.pinch || {};
+  const u = p.utilities || {};
+  $('henPills').innerHTML = `
+    <span class="pill accent">Pinch ${fmt(p.pinch?.T_pinch, 1)} K</span>
+    <span class="pill hot">Hot ${fmt(u.minHotUtility, 1)} kW</span>
+    <span class="pill cold">Cold ${fmt(u.minColdUtility, 1)} kW</span>
+    <span class="pill">Streams ${p.nHotStreams ?? 0}H / ${p.nColdStreams ?? 0}C</span>
+  `;
+  const list = p.utilityBreakdown || [];
+  $('utilTable').querySelector('tbody').innerHTML = list.map((x) => `
+    <tr>
+      <td><strong>${x.type.replace(/_/g, ' ')}</strong></td>
+      <td><span class="pill ${x.kind === 'hot' ? 'hot' : 'cold'}">${x.kind}</span></td>
+      <td class="num">${fmt(x.required, 1)}</td>
+      <td class="num">${money(x.cost, 2)}</td>
+      <td class="num">${fmt(x.CO2e, 2)}</td>
+    </tr>`).join('') || '<tr><td colspan="5">No utility data</td></tr>';
+
+  const syn = r.combined?.synergies || [];
+  if (syn.length) {
+    $('synergies').innerHTML = syn.map((msg) => `<div class="synergy">${msg}</div>`).join('');
+  }
+  if (state.pareto) drawParetoChart(state.pareto.points, state.pareto.best, dt);
+}
+
+function renderEconomics(e) {
+  state.econ = e;
+  $('kpiNpv').textContent = money(e.npv);
+  $('kpiNpvHint').textContent = `${e.params.projectLife} yr · ${(e.params.discountRate * 100).toFixed(0)}% · ${(e.params.taxRate * 100).toFixed(0)}% tax`;
+  $('kpiPayback').textContent = e.paybackYear ? `Year ${e.paybackYear}` : '—';
+  $('econStats').innerHTML = `
+    <div class="stat-mini"><div class="s-lbl">Installed CAPEX</div><div class="s-val">${money(e.installedCAPEX)}</div></div>
+    <div class="stat-mini"><div class="s-lbl">Discount Rate</div><div class="s-val">${(e.params.discountRate * 100).toFixed(1)}%</div></div>
+    <div class="stat-mini"><div class="s-lbl">Carbon Price</div><div class="s-val">$${e.params.carbonPrice}/t</div></div>
+  `;
+  drawDeprChart(e.depreciation);
+}
+
+function renderWater(w) {
+  state.water = w;
+  const rows = [
+    ['Freshwater Target', `${fmt(w.totalFreshWaterKg, 2)} kg (${fmt(w.totalFreshWaterTonne, 4)} t)`],
+    ['Total Evaporation', `${fmt(w.totalEvaporationKg, 2)} kg (${fmt(w.totalEvaporationTonne, 4)} t)`],
+    ['Total Blowdown', `${fmt(w.totalBlowdownKg, 2)} kg (${fmt(w.totalBlowdownTonne, 4)} t)`],
+    ['Active Water Units', String((w.breakdown || []).filter((b) => b.freshWaterKg > 0 || b.evaporationKg > 0 || b.blowdownKg > 0).length)],
+  ];
+  $('waterTable').querySelector('tbody').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td class="num"><strong>${v}</strong></td></tr>`).join('');
+  if (!$('synergies').innerHTML.trim()) {
+    $('synergies').innerHTML = '<div class="synergy">Adjust ΔT<sub>min</sub> above to inspect HEN ↔ WEN heat &amp; water integration synergies.</div>';
+  }
+}
+
+function renderPareto(r) {
+  state.pareto = r;
+  if (r?.best) {
+    $('kpiDt').textContent = `${r.best.deltaTmin.toFixed(1)} K`;
+    $('kpiDtHint').textContent = `TAC ${money(r.best.tac)}/yr`;
+    $('bestTag').textContent = `Optimal ${r.best.deltaTmin.toFixed(1)} K · ${money(r.best.tac)}`;
+  }
+  drawParetoChart(r.points, r.best, state.dt);
+}
+
+function renderDomains(d, b) {
+  $('kpiBench').textContent = `${b.passed}/${b.total}`;
+  $('kpiBenchHint').textContent = `${b.successRate} pass rate · ${d.count} domains`;
+  $('benchPill').textContent = `${b.passed}/${b.total} Benchmarks Passing`;
+  $('domainGrid').innerHTML = d.domains.map((dom) => `
+    <div class="domain-card">
+      <div class="d-top"><span class="d-name">${dom.name}</span><span class="pill">#${dom.id}</span></div>
+      <div class="d-focus">${dom.focus}</div>
+      <div class="d-meta">${dom.componentCount ?? 0} verified components</div>
+    </div>`).join('');
+}
+
+$('btnExportDepr').onclick = () => state.econ && downloadCSV('macrs_depreciation.csv', ['Year', 'Depreciation_USD'], state.econ.depreciation.map((r) => [r.year, r.depreciation.toFixed(2)]));
+$('btnExportUnitCost').onclick = () => state.plant && downloadCSV('unit_costs.csv', ['Unit', 'Bare_USD', 'Installed_USD'], state.plant.costs.map((c) => [c.unit || c.name, c.bareCost ?? 0, c.installedCost ?? 0]));
+$('btnExportWater').onclick = () => state.water && downloadCSV('water_network.csv', ['Unit', 'Type', 'FreshWater_kg', 'Evaporation_kg', 'Blowdown_kg'], (state.water.breakdown || []).map((b) => [b.unitName, b.unitType, b.freshWaterKg, b.evaporationKg, b.blowdownKg]));
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-' + btn.dataset.tab).classList.add('active');
+  };
+});
+
+function renderSuite(safety, lca, circular, ro, ctrl, uq) {
+  const hazopRows = (safety.hazopSample || []).map((h) =>
+    `<tr><td>${h.parameter || h.param || ''}</td><td><span class="pill warn">${h.guideWord || h.guide_word || ''}</span></td><td>${h.deviation || ''}</td><td>${h.consequence || h.safeguard || '—'}</td></tr>`
+  ).join('');
+  $('tab-safety').innerHTML = `
+    <div class="suite-grid">
+      <div class="stat-mini"><div class="s-lbl">SIL Level</div><div class="s-val" style="color:var(--cf-good)">SIL ${safety.sil?.sil ?? '—'}</div></div>
+      <div class="stat-mini"><div class="s-lbl">PFD<sub>avg</sub> (1oo2)</div><div class="s-val">${safety.pfdAvg?.toExponential(2) ?? '—'}</div></div>
+      <div class="stat-mini"><div class="s-lbl">LOPA Actual RRF</div><div class="s-val">${fmt(safety.lopa?.actualRRF, 0)}</div></div>
+      <div class="stat-mini"><div class="s-lbl">API 521 Fire Q</div><div class="s-val">${fmt(safety.api521?.fire?.heatReleaseRate, 2)} kW</div></div>
+      <div class="stat-mini"><div class="s-lbl">Flare Diameter</div><div class="s-val">${fmt(safety.api521?.flare?.actualStackDiameter, 3)} m</div></div>
+      <div class="stat-mini"><div class="s-lbl">REACH Screen</div><div class="s-val" style="color:${safety.reach?.hit ? 'var(--cf-bad)' : 'var(--cf-good)'}">${safety.reach?.hit ? 'SVHC HIT' : 'CLEAR'}</div></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Guide Word</th><th>Deviation</th><th>Consequence / Safeguard</th></tr></thead><tbody>${hazopRows}</tbody></table></div>`;
+
+  const lcaUnits = (lca.unitResults || []).map((u) =>
+    `<tr><td><strong>${u.unitId}</strong></td><td>${u.unitName}</td><td class="num">${fmt(u.impactCategories?.GWP_kgCO2e, 1)}</td><td class="num">${fmt(u.impactCategories?.AP_kgSO2e, 3)}</td><td class="num">${fmt(u.impactCategories?.fossilDepletion_MJ, 0)}</td></tr>`
+  ).join('');
+  const m = circular.metrics || {};
+  $('tab-lca').innerHTML = `
+    <div class="suite-grid">
+      <div class="stat-mini"><div class="s-lbl">Circularity Score</div><div class="s-val" style="color:var(--cf-teal)">${circular.score_0_100 ?? '—'} / 100</div></div>
+      <div class="stat-mini"><div class="s-lbl">Rating</div><div class="s-val">${circular.rating ?? '—'}</div></div>
+      <div class="stat-mini"><div class="s-lbl">MCI</div><div class="s-val">${m.mci ?? '—'}</div></div>
+      <div class="stat-mini"><div class="s-lbl">Water Recycle (WRR)</div><div class="s-val">${m.wrr ?? '—'}</div></div>
+      <div class="stat-mini"><div class="s-lbl">Waste-to-Resource</div><div class="s-val">${m.wrte ?? '—'}%</div></div>
+      <div class="stat-mini"><div class="s-lbl">Total GWP</div><div class="s-val">${fmt(lca.summary?.GWP_kgCO2e, 1)} kg</div></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Unit</th><th>Name</th><th class="num">GWP (kg CO₂e)</th><th class="num">AP (kg SO₂e)</th><th class="num">Fossil (MJ)</th></tr></thead><tbody>${lcaUnits}</tbody></table></div>`;
+
+  const c = ro.comparison || {};
+  $('tab-options').innerHTML = `
+    <div class="suite-grid">
+      <div class="stat-mini"><div class="s-lbl">Static NPV</div><div class="s-val">${money(c.staticNPV)}</div></div>
+      <div class="stat-mini"><div class="s-lbl">Expansion Option</div><div class="s-val" style="color:var(--cf-accent)">${money(c.expansionValue)}</div></div>
+      <div class="stat-mini"><div class="s-lbl">Abandonment Option</div><div class="s-val">${money(c.abandonmentValue)}</div></div>
+      <div class="stat-mini"><div class="s-lbl">Flexible NPV</div><div class="s-val" style="color:var(--cf-good)">${money(c.flexibleNPV)}</div></div>
+      <div class="stat-mini"><div class="s-lbl">Flexibility Gain</div><div class="s-val" style="color:var(--cf-teal)">+${money(c.advantage)}</div></div>
+      <div class="stat-mini"><div class="s-lbl">Recommendation</div><div class="s-val" style="text-transform:uppercase">${c.recommendation ?? '—'}</div></div>
+    </div>`;
+
+  const sr = ctrl.stepResponse || {};
+  const ts = sr.timeHistory || [], pvs = sr.pvHistory || [];
+  let ctrlSvg = '';
+  if (ts.length > 1) {
+    const W = 540, H = 140, L = 40, R = 16, T = 14, B = 22;
+    const tMax = Math.max(...ts, 1), pvMax = Math.max(...pvs, 1.2);
+    const X = (t) => L + (t / tMax) * (W - L - R);
+    const Y = (v) => T + (1 - v / pvMax) * (H - T - B);
+    const path = pvs.map((v, i) => `${i ? 'L' : 'M'}${X(ts[i]).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    ctrlSvg = `<div class="chart-box"><svg viewBox="0 0 ${W} ${H}" height="${H}">
+      <line x1="${L}" y1="${Y(1)}" x2="${W - R}" y2="${Y(1)}" stroke="#fbbf24" stroke-dasharray="4 4" opacity="0.65"/>
+      <path d="${path}" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+      <text x="${L - 6}" y="${Y(1) + 4}" text-anchor="end">SP 1.0</text>
+      <text x="${W - R}" y="${H - 6}" text-anchor="end">${tMax.toFixed(0)} s</text>
+    </svg></div>`;
+  }
+  $('tab-control').innerHTML = `
+    <div class="suite-grid">
+      <div class="stat-mini"><div class="s-lbl">ZN PID (Kp/Ki/Kd)</div><div class="s-val">${ctrl.zieglerNichols.Kp.toFixed(2)} / ${ctrl.zieglerNichols.Ki.toFixed(2)} / ${ctrl.zieglerNichols.Kd.toFixed(2)}</div></div>
+      <div class="stat-mini"><div class="s-lbl">IMC PID (Kp/Ki/Kd)</div><div class="s-val">${ctrl.imc.Kp.toFixed(2)} / ${ctrl.imc.Ki.toFixed(2)} / ${ctrl.imc.Kd.toFixed(2)}</div></div>
+      <div class="stat-mini"><div class="s-lbl">Overshoot</div><div class="s-val">${sr.overshootPercent ?? '—'}%</div></div>
+      <div class="stat-mini"><div class="s-lbl">Settling Time</div><div class="s-val">${sr.settlingTime ?? '—'} s</div></div>
+      <div class="stat-mini"><div class="s-lbl">Stability</div><div class="s-val" style="color:var(--cf-good)">${sr.stabilityFlag ?? '—'}</div></div>
+    </div>${ctrlSvg}`;
+
+  const ranks = uq.sensitivity?.ranking || [];
+  const uqRows = ranks.map((r) => `
+    <tr>
+      <td><strong>#${r.rank}</strong></td>
+      <td>${r.parameter}</td>
+      <td><span class="pill ${r.direction === '+' ? 'good' : 'warn'}">${r.direction === '+' ? 'Positive' : 'Negative'}</span></td>
+      <td class="num"><div class="bar-cell"><div class="bar-track" style="width:120px"><div class="bar-fill" style="width:${Math.min(100, Math.abs(r.importance) * 100).toFixed(1)}%"></div></div><span>${(r.importance * 100).toFixed(1)}%</span></div></td>
+    </tr>`).join('');
+  $('tab-uq').innerHTML = `
+    <div class="desc" style="margin-bottom:10px">${uq.nSamples} Monte Carlo NPV samples (seed 42) — Spearman rank sensitivity</div>
+    <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Parameter</th><th>Direction</th><th class="num">Importance</th></tr></thead><tbody>${uqRows}</tbody></table></div>`;
+}
+
+(async function main() {
+  try {
+    const [health, plant, econ, water, pareto, domains, bench, safety, lca, circular, ro, ctrl, uq] = await Promise.all([
+      getJSON('/api/health'),
+      getJSON('/api/plant'),
+      getJSON('/api/economics'),
+      getJSON('/api/water'),
+      getJSON('/api/pareto?steps=26&co2Weight=5'),
+      getJSON('/api/asura2/domains'),
+      getJSON('/api/asura2/benchmarks'),
+      getJSON('/api/safety'),
+      getJSON('/api/lca'),
+      getJSON('/api/circular'),
+      getJSON('/api/real-options'),
+      getJSON('/api/control'),
+      getJSON('/api/uq'),
+    ]);
+    renderPlant(plant);
+    renderEconomics(econ);
+    renderWater(water);
+    renderPareto(pareto);
+    renderDomains(domains, bench);
+    renderSuite(safety, lca, circular, ro, ctrl, uq);
+    await loadHen(10);
+    $('dt').addEventListener('input', (ev) => loadHen(Number(ev.target.value)));
+    setStatus(`API ${health.version} · All Suite Modules Live`);
+  } catch (err) {
+    console.error(err);
+    setStatus(`Error: ${err.message}`, false);
+  }
+})();
+</script>
+</body>
+</html>

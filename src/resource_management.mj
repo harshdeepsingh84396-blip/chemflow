@@ -1,0 +1,321 @@
+// Memory & Resource Management for ChemFlow ASURA 2.0
+// Ensures guaranteed resource cleanup, no leaks, timeout protection
+// Zero-dependency pure ESM Node 22, PowerShell 5.1 compatible
+
+// ============================================================
+// Timeout Wrapper
+// ============================================================
+
+/**
+ * Execute a promise with automatic timeout protection
+ * @param {Promise} promise - The promise to execute
+ * @param {number} timeoutMs - Timeout in milliseconds
+ * @param {string} [abortError='Operation timed out'] - Error message on timeout
+ * @returns {Promise<{success: boolean, value: T | null, error: string | null}>} Result
+ */
+export async function withTimeout(promise, timeoutMs, abortError = 'Operation timed out') {
+  let timedOut = false;
+  let resolveValue = null;
+
+  // Set up timeout
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    // Try to cancel if the promise has a cancel method
+    if (promise && typeof promise.cancel === 'function') {
+      promise.cancel();
+    }
+  }, timeoutMs);
+
+  try {
+    const result = await promise;
+    // Clear timeout if we completed in time
+    clearTimeout(timeoutId);
+    return { success: true, value: result, error: null };
+  } catch (e) {
+    clearTimeout(timeoutId);
+    if (timedOut) {
+      return { success: false, value: null, error: abortError };
+    }
+    // Re-throw other errors (they're not timeouts)
+    throw e;
+  }
+}
+
+// ============================================================
+// WebSocket Resource Management
+// ============================================================
+
+/**
+ * Initialize WebSocket server with guaranteed cleanup
+ * @param {number} port - Port to listen on
+ * @param {number} [clientTimeoutMs=300000] - Per-client timeout (5 min default)
+ * @param {number} [globalCheckIntervalMs=60000] - Global stale check interval (1 min default)
+ * @returns {Object} Server with cleanup method
+ */
+export function initWebSocketServerSafe(port, clientTimeoutMs = 300000, globalCheckIntervalMs = 60000) {
+  const { WebSocketServer } = require('node:ws');
+  const wss = new WebSocketServer({ port });
+
+  // Track client timeouts
+  const clientTimeouts = new Map();
+
+  wss.on('connection', (ws) => {
+    // Set per-client timeout
+    const clientTimeout = setTimeout(() => {
+      try {
+        ws.terminate();
+      } catch (e) {
+        // Already closed
+      }
+      clientTimeouts.delete(ws);
+    }, clientTimeoutMs);
+
+    clientTimeouts.set(ws, clientTimeout);
+
+    // On disconnect, clear timeout
+    ws.on('close', () => {
+      clearTimeout(clientTimeout);
+      clientTimeouts.delete(ws);
+    });
+
+    // On error, ensure cleanup
+    ws.on('error', (error) => {
+      clearTimeout(clientTimeout);
+      clientTimeouts.delete(ws);
+      // Don't crash the server
+    });
+  });
+
+  // Global stale connection cleanup interval
+  const globalInterval = setInterval(() => {
+    const now = Date.now();
+    wss.clients.forEach(ws => {
+      if (ws.readyState !== 1) { // Not OPEN
+        ws.terminate();
+        clientTimeouts.delete(ws);
+      }
+    });
+  }, globalCheckIntervalMs);
+
+  // Return server with guaranteed cleanup method
+  wss.cleanup = () => {
+    clearTimeout(globalInterval);
+    wss.clients.forEach(ws => {
+      clearTimeout(clientTimeouts.get(ws) || 0);
+      try {
+        ws.terminate();
+      } catch (e) {
+        // Already closed
+      }
+    });
+    wss.clients.clear();
+    wss.close?.();
+  };
+
+  return wss;
+}
+
+// ============================================================
+// Simulation State Memory Management
+// ============================================================
+
+/**
+ * Truncate simulation history to prevent memory growth
+ * @param {Array} history - Simulation history array
+ * @param {number} maxPoints - Maximum points to keep
+ * @param {number} keepEvery - Keep every Nth point (for further reduction)
+ * @returns {Array} Truncated history
+ */
+export function truncateSimulationHistory(history, maxPoints = 10000, keepEvery = 1) {
+  if (history.length <= maxPoints) {
+    return history; // No truncation needed
+  }
+
+  // Keep only the most recent maxPoints, subsampled by keepEvery
+  const startIndex = Math.max(0, history.length - maxPoints);
+  const truncated = history.slice(startIndex);
+
+  // Further subsample if keepEvery > 1
+  if (keepEvery > 1) {
+    const result = [];
+    for (let i = 0; i < truncated.length; i += keepEvery) {
+      result.push(truncated[i]);
+    }
+    return result;
+  }
+
+  return truncated;
+}
+
+/**
+ * Safe object clone that handles circular references
+ * @param {Object} obj - Object to clone
+ * @param {Set} [visited] - Track visited objects for circular reference handling
+ * @returns {Object} Cloned object with circular references replaced
+ */
+function safeClone(obj, visited = new Set()) {
+  if (obj === null || typeof obj !== 'object') {
+    return obj;
+  }
+
+  if (visited.has(obj)) {
+    return { _circularReference: true }; // Replace circular ref with marker
+  }
+
+  visited.add(obj);
+
+  if (Array.isArray(obj)) {
+    return obj.map(item => safeClone(item, visited));
+  }
+
+  const result = {};
+  for (const key of Object.keys(obj)) {
+    try {
+      result[key] = safeClone(obj[key], visited);
+    } catch (e) {
+      result[key] = { _cloneError: e.message };
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Clean simulation state by removing large intermediate arrays
+ * @param {Object} state - Simulation state to clean
+ * @param {string[]} [skipKeys] - Keys to preserve (e.g., 'time', 'summary')
+ * @returns {Object} Cleaned state
+ */
+export function cleanSimulationState(state, skipKeys = []) {
+  const skipSet = new Set(skipKeys);
+  const cleaned = {};
+
+  for (const key of Object.keys(state)) {
+    if (skipSet.has(key)) {
+      cleaned[key] = state[key];
+      continue;
+    }
+
+    const value = state[key];
+
+    // Skip large arrays that are intermediate computation results
+    if (Array.isArray(value)) {
+      // Keep if it's the result summary, otherwise truncate
+      if (key.includes('summary') || key.includes('result')) {
+        cleaned[key] = value;
+      } else {
+        // Keep minimal version - just length and last few values
+        if (value.length > 0) {
+          cleaned[key] = {
+            length: value.length,
+            last: value[value.length - 1],
+            first: value[0],
+            summary: {
+              min: Math.min(...value),
+              max: Math.max(...value),
+              mean: value.reduce((sum, v) => sum + v, 0) / value.length
+            }
+          };
+        }
+      }
+      continue;
+    }
+
+    // Skip very large objects
+    if (typeof value === 'object' && value !== null) {
+      const valueSize = JSON.stringify(value).length;
+      if (valueSize > 100000) { // > 10KB
+        // Keep only essential keys
+        const essential = {};
+        for (const k of Object.keys(value)) {
+          if (k.startsWith('t') || k.includes('time') || k.includes('pressure') || k.includes('flow') || k.includes('temperature')) {
+            essential[k] = value[k];
+          }
+        }
+        cleaned[key] = essential;
+      } else {
+        cleaned[key] = value;
+      }
+      continue;
+    }
+
+    cleaned[key] = value;
+  }
+
+  return cleaned;
+}
+
+// ============================================================
+// Execution Sandbox & Resource Limits
+// ============================================================
+
+/**
+ * Run code with resource limits (Node.js heap limit, etc.)
+ * @param {Function} fn - Async function to execute
+ * @param {Object} options - Resource limits
+ * @param {number} [options.heapBytes=100000000] - Max heap size (100MB default)
+ * @param {number} [options.timeoutMs=60000] - Timeout in milliseconds (60s default)
+ * @returns {Promise<{success: boolean, value: any, error: string | null}>} Execution result
+ */
+export async function withResourceLimits(fn, options = {}) {
+  const {
+    heapBytes = 100 * 1024 * 1024, // 100MB
+    timeoutMs = 60 * 1000, // 60 seconds
+    ...rest
+  } = options;
+
+  // Set heap limit if supported (Node.js --max-heap-size command line only,
+  // but we can monitor and warn)
+  const originalHeapTotal = process.memoryUsage().heapTotal;
+
+  let timeoutId = null;
+  let result = null;
+  let error = null;
+
+  // Set timeout
+  timeoutId = setTimeout(() => {
+    error = 'Resource timeout exceeded';
+  }, timeoutMs);
+
+  try {
+    result = await fn();
+    error = null;
+  } catch (e) {
+    error = e.message;
+  } finally {
+    clearTimeout(timeoutId);
+
+    // Check heap usage and warn if excessive
+    const finalHeap = process.memoryUsage().heapTotal;
+    const heapUsedMB = (finalHeap - originalHeapTotal) / 1024 / 1024;
+
+    if (heapUsedMB > 50) {
+      // Warning only, don't fail
+      console.warn(`[ResourceMonitor] Heap usage: ${heapUsedMB.toFixed(1)} MB (limit: ${(heapBytes / 1024 / 1024).toFixed(1)} MB)`);
+    }
+  }
+
+  return { success: !error, value: error ? null : result, error };
+}
+
+// ============================================================
+// Export All Resource Management Utilities
+// ============================================================
+
+export {
+  withTimeout,
+  initWebSocketServerSafe,
+  truncateSimulationHistory,
+  safeClone,
+  cleanSimulationState,
+  withResourceLimits
+};
+
+// Default export for easy importing
+export default {
+  withTimeout,
+  initWebSocketServerSafe,
+  truncateSimulationHistory,
+  cleanSimulationState,
+  withResourceLimits
+};

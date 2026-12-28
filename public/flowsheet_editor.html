@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChemFlow Studio — Flowsheet Editor</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  :root {
+    --ed-node: #101a2e;
+    --ed-node-2: #0c1424;
+    --ed-node-head: rgba(56, 189, 248, 0.10);
+    --ed-node-border: rgba(148, 163, 184, 0.36);
+    --ed-node-text: #eef2f9;
+    --ed-node-sub: #9fb0cf;
+    --ed-node-meta: #2dd4bf;
+    --ed-grid: rgba(148, 163, 184, 0.15);
+    --ed-canvas: #070b14;
+    --ed-tag: #0c1220;
+  }
+  html[data-theme="light"] {
+    --cf-bg: #eef2f7;
+    --cf-bg-elevated: #ffffff;
+    --cf-surface: #ffffff;
+    --cf-surface-2: #f1f5f9;
+    --cf-surface-hover: #e2e8f0;
+    --cf-border: rgba(15, 23, 42, 0.12);
+    --cf-border-strong: rgba(15, 23, 42, 0.24);
+    --cf-text: #0f172a;
+    --cf-text-secondary: #334155;
+    --cf-muted: #64748b;
+    --cf-accent: #0284c7;
+    --cf-accent-dim: rgba(2, 132, 199, 0.10);
+    --cf-teal: #0d9488;
+    --cf-teal-dim: rgba(13, 148, 136, 0.10);
+    --cf-good: #059669;
+    --cf-warn: #b45309;
+    --cf-bad: #dc2626;
+    --cf-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --ed-node: #ffffff;
+    --ed-node-2: #f8fafc;
+    --ed-node-head: rgba(2, 132, 199, 0.09);
+    --ed-node-border: rgba(15, 23, 42, 0.28);
+    --ed-node-text: #0f172a;
+    --ed-node-sub: #475569;
+    --ed-node-meta: #0d9488;
+    --ed-grid: rgba(15, 23, 42, 0.13);
+    --ed-canvas: #f8fafc;
+    --ed-tag: #ffffff;
+  }
+  html[data-theme="light"] .cf-nav { background: rgba(248, 250, 252, 0.94); }
+
+  html[data-theme="high-contrast"] body,
+  html[data-theme="high-contrast"] .cf-nav { background: #000 !important; color: #fff !important; }
+  html[data-theme="high-contrast"] {
+    --cf-bg: #000; --cf-bg-elevated: #000; --cf-surface: #000; --cf-surface-2: #111;
+    --cf-border: #ffffff88; --cf-border-strong: #fff; --cf-text: #fff; --cf-text-secondary: #eee;
+    --cf-muted: #bbb; --cf-accent: #00ff00; --cf-accent-dim: rgba(0,255,0,0.14);
+    --cf-teal: #00ffaa; --cf-teal-dim: rgba(0,255,170,0.14); --cf-good: #33ff33;
+    --cf-warn: #ffcc00; --cf-bad: #ff6600;
+    --ed-node: #000; --ed-node-2: #000; --ed-node-head: rgba(0,255,0,0.18);
+    --ed-node-border: #fff; --ed-node-text: #fff; --ed-node-sub: #eee; --ed-node-meta: #00ffaa;
+    --ed-grid: rgba(255,255,255,0.14); --ed-canvas: #000; --ed-tag: #000;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: var(--cf-font); color: var(--cf-text);
+    background:
+      radial-gradient(1000px 500px at 10% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
+      var(--cf-bg);
+    min-height: 100vh; line-height: 1.45;
+  }
+
+  .ed-page { max-width: 1560px; margin: 0 auto; padding: 14px 18px 28px; display: grid; gap: 12px; }
+  @media (max-width: 700px) { .ed-page { padding: 12px 10px 24px; } }
+
+  .btn {
+    height: 30px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--cf-border-strong);
+    background: var(--cf-surface-2); color: var(--cf-text); font-family: var(--cf-font);
+    font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .btn:hover { border-color: var(--cf-accent); background: var(--cf-surface-hover); }
+  .btn.active { border-color: var(--cf-accent); background: var(--cf-accent-dim); color: var(--cf-accent); }
+  .btn.primary { background: var(--cf-accent); border-color: var(--cf-accent); color: #06121d; font-weight: 700; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { color: var(--cf-bad); border-color: rgba(248, 113, 113, 0.35); }
+  .btn.danger.active { background: rgba(248, 113, 113, 0.14); border-color: var(--cf-bad); color: var(--cf-bad); }
+  .btn:focus-visible, .tile:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--cf-accent); outline-offset: 1px;
+  }
+
+  /* Action bar */
+  .ed-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: var(--cf-surface); border: 1px solid var(--cf-border);
+    border-radius: 12px; padding: 8px 10px; box-shadow: var(--cf-shadow);
+  }
+  .ed-bar .sep { width: 1px; height: 20px; background: var(--cf-border); margin: 0 3px; }
+  .ed-bar .grow { flex: 1; }
+  .ed-bar .lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--cf-muted); margin-right: 2px; }
+
+  /* 3-pane workspace */
+  .ed-workspace {
+    display: grid; grid-template-columns: 208px minmax(0, 1fr) 274px;
+    height: clamp(430px, 62vh, 640px); min-height: 0;
+    background: var(--cf-surface); border: 1px solid var(--cf-border);
+    border-radius: 12px; overflow: hidden; box-shadow: var(--cf-shadow);
+  }
+  @media (max-width: 1020px) { .ed-workspace { grid-template-columns: 176px minmax(0, 1fr); } .ed-props { display: none; } }
+  @media (max-width: 680px) { .ed-workspace { grid-template-columns: 1fr; height: auto; } .ed-palette { max-height: 150px; border-right: none; border-bottom: 1px solid var(--cf-border); } .ed-canvas-wrap { height: 360px; } }
+
+  .ed-palette { border-right: 1px solid var(--cf-border); background: var(--cf-surface); overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .ed-group { font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cf-muted); margin: 6px 0 2px; }
+  .tile {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 7px 8px; border-radius: 8px; border: 1px solid var(--cf-border);
+    background: var(--cf-bg-elevated); color: var(--cf-text-secondary);
+    font-family: var(--cf-font); font-size: 11.5px; font-weight: 550; cursor: pointer; text-align: left;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .tile:hover { border-color: var(--cf-accent); background: var(--cf-accent-dim); color: var(--cf-text); }
+  .tile .ic { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; font-family: var(--cf-mono); flex-shrink: 0; }
+
+  .ed-canvas-wrap {
+    position: relative; min-width: 0; overflow: hidden;
+    background-color: var(--ed-canvas);
+    background-image: radial-gradient(var(--ed-grid) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  #canvas { width: 100%; height: 100%; display: block; cursor: default; touch-action: none; }
+  #canvas.mode-add { cursor: crosshair; }
+  #canvas.mode-connect { cursor: pointer; }
+  #canvas.mode-delete { cursor: not-allowed; }
+
+  .node { cursor: pointer; }
+  .node .box { fill: var(--ed-node); stroke: var(--ed-node-border); stroke-width: 1.3; transition: stroke 0.12s; }
+  .node .head { fill: var(--ed-node-head); }
+  .node .t-id { fill: var(--ed-node-text); font: 700 12px var(--cf-mono); }
+  .node .t-type { fill: var(--ed-node-sub); font: 10.5px var(--cf-font); }
+  .node .t-meta { fill: var(--ed-node-meta); font: 9.5px var(--cf-mono); }
+  .node .dot { fill: var(--cf-good); }
+  .node:hover .box { stroke: var(--cf-accent); }
+  .node.sel .box { stroke: var(--cf-accent); stroke-width: 2.4; }
+  .node.sel .head { fill: var(--cf-accent-dim); }
+  .node.connect-src .box { stroke: var(--cf-warn); stroke-width: 2.4; stroke-dasharray: 5 3; }
+  .stream { fill: none; stroke: var(--cf-teal); stroke-width: 2.2; opacity: 0.92; }
+  .stream.sel-stream { stroke: var(--cf-warn); stroke-width: 2.8; }
+  .stream-tag-bg { fill: var(--ed-tag); stroke: var(--cf-teal); stroke-opacity: 0.5; }
+  .stream-tag { fill: var(--cf-teal); font: 9.5px var(--cf-mono); }
+  .temp-link { fill: none; stroke: var(--cf-warn); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
+
+  .canvas-hint {
+    position: absolute; left: 10px; bottom: 10px; pointer-events: none;
+    font-family: var(--cf-mono); font-size: 10px; color: var(--cf-muted);
+    background: var(--cf-bg-elevated); border: 1px solid var(--cf-border);
+    border-radius: 6px; padding: 5px 9px; opacity: 0.92; max-width: calc(100% - 20px);
+  }
+  .canvas-badge {
+    position: absolute; right: 10px; top: 10px; pointer-events: none;
+    font-family: var(--cf-mono); font-size: 10px; color: var(--cf-text-secondary);
+    background: var(--cf-bg-elevated); border: 1px solid var(--cf-border);
+    border-radius: 6px; padding: 5px 9px; opacity: 0.92;
+  }
+
+  .ed-props { border-left: 1px solid var(--cf-border); background: var(--cf-surface); overflow-y: auto; display: flex; flex-direction: column; min-width: 0; }
+  .props-head { height: 38px; padding: 0 12px; border-bottom: 1px solid var(--cf-border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cf-muted); }
+  .props-head span:last-child { color: var(--cf-text-secondary); letter-spacing: 0; text-transform: none; font-weight: 550; }
+  .props-body { padding: 10px 12px 14px; display: grid; gap: 10px; align-content: start; overflow-y: auto; }
+  .prop-card { background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); border-radius: 10px; padding: 10px 11px; }
+  .prop-card h4 { margin: 0 0 8px; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cf-muted); }
+  .prow { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 7px; font-size: 11.5px; }
+  .prow:last-child { margin-bottom: 0; }
+  .prow label { color: var(--cf-text-secondary); }
+  .prow input, .prow select { width: 100%; height: 28px; background: var(--cf-surface); color: var(--cf-text); border: 1px solid var(--cf-border-strong); border-radius: 6px; padding: 0 7px; font-size: 11.5px; font-family: var(--cf-font); }
+  .prow input:focus, .prow select:focus { border-color: var(--cf-accent); outline: none; }
+  .prop-kv { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 11px; }
+  .prop-kv span:first-child { color: var(--cf-text-secondary); }
+  .prop-kv span:last-child { font-family: var(--cf-mono); font-weight: 600; color: var(--cf-text); }
+  .conn-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; padding: 4px 0; border-bottom: 1px solid var(--cf-border); }
+  .conn-item:last-child { border-bottom: none; }
+  .conn-item button { border: 1px solid var(--cf-border); background: var(--cf-bg-elevated); color: var(--cf-bad); border-radius: 5px; width: 22px; height: 22px; cursor: pointer; font-size: 12px; line-height: 1; }
+  .conn-item button:hover { border-color: var(--cf-bad); }
+  .muted-note { font-size: 11.5px; color: var(--cf-muted); line-height: 1.5; }
+
+  /* Bottom tool cards */
+  .ed-tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .cf-card h2 { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--cf-border); }
+  .cf-card h2.accent { color: var(--cf-accent); }
+  .cf-card h2.teal { color: var(--cf-teal); }
+  .conv-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 68px 68px; gap: 6px; align-items: center; margin-bottom: 8px; }
+  @media (max-width: 480px) { .conv-row { grid-template-columns: 1fr 1fr; } }
+  .conv-row label { font-size: 11px; color: var(--cf-text-secondary); }
+  .conv-row input, .conv-row select, .cf-card select {
+    height: 30px; background: var(--cf-bg-elevated); color: var(--cf-text); border: 1px solid var(--cf-border-strong);
+    border-radius: 6px; padding: 0 7px; font-size: 12px; font-family: var(--cf-font); width: 100%;
+  }
+  .conv-out { font-family: var(--cf-mono); font-size: 12px; font-weight: 650; color: var(--cf-accent); background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); border-radius: 7px; padding: 8px 10px; }
+  .cf-card p { margin: 0 0 8px; font-size: 12px; color: var(--cf-text-secondary); line-height: 1.55; }
+  .cf-card pre { margin: 0; font-family: var(--cf-mono); font-size: 11px; line-height: 1.5; background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); border-radius: 8px; padding: 10px; overflow-x: auto; color: var(--cf-text-secondary); }
+  .file-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  input[type="file"] { font-size: 11.5px; color: var(--cf-text-secondary); max-width: 100%; }
+
+  /* Live status */
+  .sr-only { position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .status-toast {
+    position: fixed; right: 18px; bottom: 16px; z-index: 60; pointer-events: none;
+    background: var(--cf-bg-elevated); border: 1px solid var(--cf-border-strong);
+    border-radius: 8px; padding: 6px 11px; font-family: var(--cf-mono); font-size: 10.5px;
+    color: var(--cf-text-secondary); box-shadow: var(--cf-shadow); max-width: min(340px, 80vw);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Modal */
+  .modal {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    width: min(680px, 100%); max-height: 84vh; overflow: auto;
+    background: var(--cf-surface); border: 1px solid var(--cf-border-strong);
+    border-radius: 14px; padding: 18px; box-shadow: var(--cf-shadow);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .modal-head h3 { margin: 0; font-size: 14px; font-weight: 650; }
+  .modal-close { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--cf-border); background: var(--cf-surface-2); color: var(--cf-text); cursor: pointer; font-size: 16px; line-height: 1; }
+  .modal-close:hover { border-color: var(--cf-accent); }
+  #code-preview { width: 100%; height: 300px; font-family: var(--cf-mono); font-size: 11.5px; padding: 11px; background: var(--cf-bg-elevated); color: var(--cf-text); border: 1px solid var(--cf-border-strong); border-radius: 8px; resize: vertical; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+  /* AI assistant */
+  .btn.ai { border-color: rgba(139, 92, 246, 0.55); background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(45, 212, 191, 0.12)); color: var(--cf-text); }
+  .btn.ai:hover { border-color: #a78bfa; background: linear-gradient(135deg, rgba(139, 92, 246, 0.26), rgba(45, 212, 191, 0.2)); }
+  .btn.ai:disabled, .btn:disabled { opacity: 0.5; cursor: wait; }
+  .modal-card.ai-card { width: min(780px, 100%); }
+  .ai-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--cf-border); margin-bottom: 12px; }
+  .ai-tab { height: 30px; padding: 0 12px; border: 1px solid transparent; border-bottom: 2px solid transparent; background: transparent; color: var(--cf-muted); font-family: var(--cf-font); font-size: 12px; font-weight: 650; cursor: pointer; border-radius: 6px 6px 0 0; }
+  .ai-tab:hover { color: var(--cf-text); }
+  .ai-tab.active { color: var(--cf-accent); border-bottom-color: var(--cf-accent); background: var(--cf-accent-dim); }
+  .ai-pane { display: none; }
+  .ai-pane.active { display: block; }
+  .ai-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 11px; color: var(--cf-muted); }
+  .ai-chip { font-family: var(--cf-mono); font-size: 10px; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--cf-border-strong); background: var(--cf-bg-elevated); color: var(--cf-text-secondary); }
+  .ai-chip.ai { border-color: rgba(139, 92, 246, 0.55); color: #c4b5fd; }
+  .ai-chip.local { border-color: var(--cf-warn); color: var(--cf-warn); }
+  .ai-summary { font-size: 12px; color: var(--cf-text-secondary); line-height: 1.55; background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); border-radius: 9px; padding: 10px 12px; margin-bottom: 10px; }
+  .ai-empty { font-size: 12px; color: var(--cf-muted); padding: 18px 4px; line-height: 1.55; }
+  .ai-suggestion { border: 1px solid var(--cf-border); border-left: 3px solid var(--cf-border-strong); border-radius: 9px; padding: 10px 12px; margin-bottom: 8px; background: var(--cf-bg-elevated); }
+  .ai-suggestion.sev-high { border-left-color: var(--cf-bad); }
+  .ai-suggestion.sev-medium { border-left-color: var(--cf-warn); }
+  .ai-suggestion.sev-low { border-left-color: var(--cf-good); }
+  .ai-suggestion h5 { margin: 0 0 4px; font-size: 12.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ai-sev { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; }
+  .sev-high .ai-sev { background: rgba(248, 113, 113, 0.18); color: var(--cf-bad); }
+  .sev-medium .ai-sev { background: rgba(251, 191, 36, 0.18); color: var(--cf-warn); }
+  .sev-low .ai-sev { background: rgba(52, 211, 153, 0.16); color: var(--cf-good); }
+  .ai-suggestion p { margin: 3px 0; font-size: 11.5px; color: var(--cf-text-secondary); line-height: 1.5; }
+  .ai-suggestion p strong { color: var(--cf-text); font-weight: 650; }
+  .ai-sug-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+  .ai-target { font-family: var(--cf-mono); font-size: 10.5px; color: var(--cf-muted); }
+  .ai-applied { font-size: 10.5px; color: var(--cf-good); font-weight: 650; }
+  .ai-warning { font-size: 11px; color: var(--cf-warn); background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 7px; padding: 7px 10px; margin-bottom: 10px; }
+  .ai-changes { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 10px; }
+  .ai-changes th, .ai-changes td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--cf-border); }
+  .ai-changes th { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cf-muted); }
+  .ai-changes td.mono { font-family: var(--cf-mono); }
+  .ai-chat-log { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 10px; }
+  .ai-msg { max-width: 88%; padding: 8px 11px; border-radius: 10px; font-size: 12px; line-height: 1.55; white-space: pre-wrap; }
+  .ai-msg.user { align-self: flex-end; background: var(--cf-accent-dim); border: 1px solid rgba(56, 189, 248, 0.32); color: var(--cf-text); }
+  .ai-msg.bot { align-self: flex-start; background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); color: var(--cf-text-secondary); }
+  .ai-msg.bot .ai-msg-actions { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .ai-msg.pending { font-style: italic; color: var(--cf-muted); }
+  .ai-chat-form { display: flex; gap: 6px; margin-top: 8px; }
+  .ai-chat-form input { flex: 1; height: 32px; background: var(--cf-surface); color: var(--cf-text); border: 1px solid var(--cf-border-strong); border-radius: 7px; padding: 0 9px; font-size: 12px; font-family: var(--cf-font); }
+  .ai-quick { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .ai-quick button { font-size: 10.5px; padding: 4px 8px; border-radius: 99px; border: 1px solid var(--cf-border); background: var(--cf-bg-elevated); color: var(--cf-text-secondary); cursor: pointer; }
+  .ai-quick button:hover { border-color: var(--cf-accent); color: var(--cf-text); }
+  .ai-spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--cf-border-strong); border-top-color: var(--cf-accent); border-radius: 50%; animation: aiSpin 0.7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes aiSpin { to { transform: rotate(360deg); } }
+
+  /* Dynamic transient SVG chart & disturbance controls */
+  .dyn-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .dyn-legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dyn-leg-btn {
+    display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px;
+    border-radius: 999px; border: 1px solid var(--cf-border); background: var(--cf-bg-elevated);
+    color: var(--cf-text-secondary); font-family: var(--cf-mono); font-size: 10.5px; cursor: pointer;
+  }
+  .dyn-leg-btn:hover { border-color: var(--cf-accent); color: var(--cf-text); }
+  .dyn-leg-btn.active { border-color: var(--cf-accent); background: var(--cf-accent-dim); color: var(--cf-text); font-weight: 700; }
+  .dyn-leg-btn.dim { opacity: 0.42; }
+  .dyn-leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dyn-chart-wrap {
+    background: var(--cf-bg-elevated); border: 1px solid var(--cf-border);
+    border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; overflow-x: auto;
+  }
+  .dyn-chart-svg { width: 100%; min-width: 520px; height: auto; display: block; }
+  .dyn-grid { stroke: var(--cf-border); stroke-width: 1; stroke-dasharray: 3 3; }
+  .dyn-axis { stroke: var(--cf-border-strong); stroke-width: 1.2; }
+  .dyn-tick { fill: var(--cf-muted); font: 10px var(--cf-mono); }
+  .dyn-ax-title { fill: var(--cf-text-secondary); font: 600 10.5px var(--cf-font); }
+
+  /* Case comparison modal */
+  .modal-card.compare-card { width: min(860px, 100%); }
+  .cmp-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .cmp-item {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: 8px; border: 1px solid var(--cf-border-strong);
+    background: var(--cf-bg-elevated); font-size: 11.5px; color: var(--cf-text); cursor: pointer;
+  }
+  .cmp-item input { margin: 0; cursor: pointer; }
+  .cmp-table-wrap { overflow-x: auto; }
+  .cmp-delta { font-size: 10px; margin-left: 5px; font-family: var(--cf-mono); color: var(--cf-muted); }
+  .cmp-delta.up { color: var(--cf-warn); }
+  .cmp-delta.down { color: var(--cf-good); }
+</style>
+</head>
+<body>
+<div id="live-region" class="sr-only" aria-live="polite"></div>
+
+<nav class="cf-nav">
+  <a class="cf-brand" href="/workbench.html"><span class="cf-brand-mark">C</span>ChemFlow Studio<span class="cf-brand-badge">ASURA 2.0</span></a>
+  <div class="cf-nav-links">
+    <a class="cf-nav-link" href="/workbench.html">Workbench</a>
+    <a class="cf-nav-link" href="/index.html">Analytics</a>
+    <a class="cf-nav-link active" href="/flowsheet_editor.html">Flowsheet Editor</a>
+    <a class="cf-nav-link" href="/viewer3d.html">3D Viewer</a>
+    <a class="cf-nav-link" href="/dashboard.html">Overview</a>
+  </div>
+  <div class="cf-nav-right">
+    <span class="cf-status-dot" id="statusDot">Editor Ready</span>
+    <button class="cf-btn" id="theme-toggle" aria-label="Toggle high contrast mode">High Contrast</button>
+  </div>
+</nav>
+
+<main class="ed-page">
+  <!-- Action bar -->
+  <section class="ed-bar" role="toolbar" aria-label="Editor actions">
+    <span class="lbl">Mode</span>
+    <button class="btn active" data-mode="select" id="modeSelect" aria-pressed="true">Select / Drag</button>
+    <button class="btn" data-mode="connect" id="modeConnect" aria-pressed="false">Connect</button>
+    <button class="btn danger" data-mode="delete" id="modeDelete" aria-pressed="false">Delete</button>
+    <span class="sep"></span>
+    <button class="btn" id="btnSample">Load Sample Plant</button>
+    <button class="btn" id="btnClear">Clear Canvas</button>
+    <span class="sep"></span>
+    <button class="btn" id="btnDynamicMode" aria-pressed="false" title="Toggle dynamic transient simulation mode">&#9201; Dynamic Mode</button>
+    <span id="dynControls" style="display:none;align-items:center;gap:5px;flex-wrap:wrap">
+      <label style="font-size:10.5px;color:var(--cf-muted)">dt(s)<input id="dynDt" type="number" value="1" min="0.1" step="0.5" style="width:50px;height:26px;margin-left:3px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:5px;padding:0 5px;font-size:11px" /></label>
+      <label style="font-size:10.5px;color:var(--cf-muted)">tFinal(s)<input id="dynTFinal" type="number" value="40" min="5" max="600" step="5" style="width:56px;height:26px;margin-left:3px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:5px;padding:0 5px;font-size:11px" /></label>
+      <label style="font-size:10.5px;color:var(--cf-muted)">Dist Unit<select id="dynDistUnit" aria-label="Disturbance target unit" style="width:88px;height:26px;margin-left:3px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:5px;padding:0 4px;font-size:11px"><option value="">None</option></select></label>
+      <label style="font-size:10.5px;color:var(--cf-muted)">&Delta;T(&deg;C)<input id="dynDistDeltaT" type="number" value="0" step="1" aria-label="Disturbance delta temperature C" style="width:52px;height:26px;margin-left:3px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:5px;padding:0 5px;font-size:11px" /></label>
+      <label style="font-size:10.5px;color:var(--cf-muted)">at t(s)<input id="dynDistTime" type="number" value="10" min="0" step="1" aria-label="Disturbance time seconds" style="width:50px;height:26px;margin-left:3px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:5px;padding:0 5px;font-size:11px" /></label>
+      <button class="btn primary" id="btnRunDynamic">&#9654; Run Transient</button>
+      <span class="sep"></span>
+      <label style="font-size:10.5px;color:var(--cf-muted);display:inline-flex;align-items:center;gap:3px" title="Solve cyclic flowsheet SCCs implicitly each step"><input id="dynRecycleCoupling" type="checkbox" checked style="width:13px;height:13px" />Recycle coupling</label>
+      <label style="font-size:10.5px;color:var(--cf-muted)">Method<select id="dynRecycleMethod" aria-label="Recycle acceleration method" style="width:82px;height:26px;margin-left:3px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:5px;padding:0 4px;font-size:11px"><option value="auto">auto</option><option value="anderson">anderson</option><option value="wegstein">wegstein</option><option value="direct">direct</option></select></label>
+      <label style="font-size:10.5px;color:var(--cf-muted)">Recycle tol<input id="dynRecycleTolerance" type="number" value="1e-9" min="1e-12" max="1" step="any" aria-label="Recycle convergence tolerance" style="width:64px;height:26px;margin-left:3px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:5px;padding:0 5px;font-size:11px" /></label>
+    </span>
+    <span class="sep"></span>
+    <select id="caseSelect" aria-label="Saved cases" style="height:30px;max-width:140px;background:var(--cf-surface-2);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:6px;padding:0 7px;font-size:11.5px"><option value="">-- Cases --</option></select>
+    <button class="btn" id="btnSaveCase" title="Save current flowsheet as a named case">Save Case</button>
+    <button class="btn" id="btnLoadCase" title="Load selected case">Load</button>
+    <button class="btn" id="btnNewCase" title="Start a new blank case">New</button>
+    <button class="btn danger" id="btnDeleteCase" title="Delete selected saved case">Delete</button>
+    <button class="btn" id="btnCompareCases" title="Compare saved cases side-by-side">Compare</button>
+    <span class="sep"></span>
+    <button class="btn ai" id="btnAISuggest" title="AI flowsheet review">&#10022; AI Suggest</button>
+    <button class="btn ai" id="btnAIOptimize" title="AI operating-point optimization">&#9889; AI Optimize</button>
+    <button class="btn ai" id="btnAIChat" title="Ask ChemFlow AI">&#128172; AI Chat</button>
+    <button class="btn ai" id="btnAIBuild" title="Let AI build a flowsheet from your description">&#128736; AI Build</button>
+    <span class="grow"></span>
+    <button class="btn" id="export-json">Export JSON</button>
+    <button class="btn primary" id="export-code">Export JS Code</button>
+    <button class="btn" id="copy-code">Copy Code</button>
+    <a class="btn" href="/workbench.html">Open Workbench</a>
+    <a class="btn" href="/viewer3d.html">3D View</a>
+  </section>
+
+  <!-- Workspace: palette | canvas | properties -->
+  <section class="ed-workspace">
+    <aside class="ed-palette" aria-label="Unit palette">
+      <div class="ed-group">Sources &amp; Sinks</div>
+      <button class="tile" data-add="feed"><span class="ic" style="background:rgba(56,189,248,.16);color:#38bdf8">F</span>Feed</button>
+      <button class="tile" data-add="product"><span class="ic" style="background:rgba(52,211,153,.16);color:#34d399">P</span>Product</button>
+      <div class="ed-group">Core Units</div>
+      <button class="tile" data-add="mixer"><span class="ic" style="background:rgba(56,189,248,.16);color:#38bdf8">M</span>Mixer</button>
+      <button class="tile" data-add="hx"><span class="ic" style="background:rgba(251,146,60,.16);color:#fb923c">H</span>Heat Exchanger</button>
+      <button class="tile" data-add="cstr"><span class="ic" style="background:rgba(167,139,250,.16);color:#a78bfa">R</span>CSTR</button>
+      <button class="tile" data-add="distillation"><span class="ic" style="background:rgba(59,130,246,.18);color:#60a5fa">D</span>Distillation</button>
+      <div class="ed-group">Energy &amp; Electrochemistry</div>
+      <button class="tile" data-add="electrolyzer"><span class="ic" style="background:rgba(45,212,191,.16);color:#2dd4bf">E</span>Electrolyzer</button>
+      <button class="tile" data-add="fuel-cell"><span class="ic" style="background:rgba(56,189,248,.16);color:#38bdf8">FC</span>Fuel Cell</button>
+      <button class="tile" data-add="pem-electrolyzer"><span class="ic" style="background:rgba(167,139,250,.16);color:#a78bfa">PE</span>PEM Electrolyzer</button>
+      <div class="ed-group">ASURA 2.0 Specialty</div>
+      <button class="tile" data-add="mesh-column"><span class="ic" style="background:rgba(59,130,246,.18);color:#60a5fa">MC</span>MESH Column</button>
+      <button class="tile" data-add="materials-reactor"><span class="ic" style="background:rgba(251,191,36,.16);color:#fbbf24">MR</span>Materials Reactor</button>
+      <button class="tile" data-add="water-treatment"><span class="ic" style="background:rgba(45,212,191,.16);color:#2dd4bf">WT</span>Water Treatment</button>
+      <button class="tile" data-add="corrosion-monitor"><span class="ic" style="background:rgba(248,113,113,.16);color:#f87171">CM</span>Corrosion Monitor</button>
+    </aside>
+
+    <div class="ed-canvas-wrap">
+      <svg id="canvas" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flowsheet drawing canvas"></svg>
+      <div class="canvas-badge" id="canvasBadge">0 units · 0 streams</div>
+      <div class="canvas-hint" id="canvasHint">Select / Drag mode · click a palette tile to add a unit</div>
+    </div>
+
+    <aside class="ed-props" aria-label="Unit properties">
+      <div class="props-head"><span>Property Inspector</span><span id="inspTitle">No selection</span></div>
+      <div class="props-body" id="propsBody"></div>
+    </aside>
+  </section>
+
+  <!-- Dynamic Transient Results Panel (shown in Dynamic Mode) -->
+  <section class="cf-card" id="dynPanel" style="display:none" aria-label="Dynamic simulation results">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <h2 class="accent" style="margin:0;border:none;padding:0">Dynamic Transient Simulation (RK4)</h2>
+      <span id="dynSummaryBadge" class="ai-chip">Ready — click Run Transient</span>
+    </div>
+    <div id="dynResultsBody" class="muted-note">Toggle Dynamic Mode and click <strong>Run Transient</strong> to integrate thermal holdup and reactor conversion over time.</div>
+    <div id="dynRecycleSummary" class="muted-note" style="margin-top:8px" aria-live="polite">Recycles: not run</div>
+  </section>
+
+  <!-- ASURA 2.0 Tools -->
+  <section class="ed-tools-grid" aria-label="ASURA 2.0 Tools">
+    <div class="cf-card">
+      <h2>DomainConverter</h2>
+      <div class="conv-row">
+        <label for="ed-conv-cat">Category</label>
+        <select id="ed-conv-cat" aria-label="Conversion category" style="grid-column: span 3;">
+          <option value="temperature">Temperature</option>
+          <option value="pressure">Pressure</option>
+          <option value="power">Power</option>
+          <option value="mass">Mass</option>
+          <option value="energy">Energy</option>
+        </select>
+      </div>
+      <div class="conv-row">
+        <label for="ed-conv-val">Value</label>
+        <input type="number" id="ed-conv-val" value="100" step="any" aria-label="Value to convert" />
+        <select id="ed-conv-from" aria-label="From unit"></select>
+        <select id="ed-conv-to" aria-label="To unit"></select>
+      </div>
+      <div id="ed-conv-res" class="conv-out" role="status">100 C = 212 F</div>
+    </div>
+
+    <div class="cf-card">
+      <h2 class="accent">DWSIM Import (.xml / .dwxmz)</h2>
+      <p>Upload a DWSIM simulation file to load its units and connections onto the canvas.</p>
+      <div class="file-row">
+        <input type="file" id="ed-dwsim-input" accept=".dwxmz,.xml,.dwxm" aria-label="Import DWSIM xml or dwxmz file" />
+      </div>
+      <div id="ed-dwsim-status" role="status" style="margin-top:8px;font-size:11.5px;color:var(--cf-muted)">No file imported</div>
+    </div>
+
+    <div class="cf-card">
+      <h2 class="teal">Benchmarks &amp; SDK Info</h2>
+      <p>10 ASURA 2.0 Domains: Petroleum, Pharmaceutical, Food &amp; Beverage, Renewable Energy, Materials, Environmental, Nuclear, Paper &amp; Pulp, Agriculture, Failure Analysis.</p>
+      <pre>import { ChemFlowSDK } from './chemflow-sdk.js';
+const sdk = ChemFlowSDK.init(container, {
+  domain: 'petroleum',
+  theme: 'dark'
+});</pre>
+    </div>
+  </section>
+</main>
+
+<div class="status-toast" role="status" id="status-region"><span id="status-text">Ready</span></div>
+
+
+<!-- AI Build modal -->
+<div class="modal" id="ai-build-modal" role="dialog" aria-modal="true" aria-labelledby="ai-build-title">
+  <div class="modal-card" role="document">
+    <div class="modal-head">
+      <h3 id="ai-build-title">&#128736; AI Build Flowsheet</h3>
+      <button class="modal-close" id="aiBuildClose" aria-label="Close">&times;</button>
+    </div>
+    <p class="muted-note" style="margin:0 0 8px">Describe the process you want (e.g. "ethanol production from ethylene with distillation and recycle") and AI will generate the units and connections directly onto the canvas.</p>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <label for="ai-build-domain" style="font-size:11.5px;color:var(--cf-text-secondary);font-weight:600">Industry Domain:</label>
+      <select id="ai-build-domain" style="height:28px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:6px;padding:0 8px;font-size:12px">
+        <option value="general">General Chemical</option>
+        <option value="petroleum">Petroleum &amp; Refining</option>
+        <option value="renewable">Renewable Energy &amp; H2</option>
+        <option value="environmental">Environmental &amp; Water</option>
+        <option value="pharma">Pharmaceuticals</option>
+        <option value="materials">Materials Manufacturing</option>
+        <option value="food">Food &amp; Beverage</option>
+      </select>
+    </div>
+    <textarea id="ai-build-prompt" rows="4" style="width:100%;font-family:var(--cf-mono);font-size:12px;padding:10px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:8px;resize:vertical" placeholder="Describe your process..." aria-label="Flowsheet description"></textarea>
+    <div class="ai-meta" id="ai-build-meta" style="margin-top:8px"></div>
+    <div id="ai-build-body" style="margin-top:8px"></div>
+    <div class="modal-actions">
+      <button class="btn" id="aiBuildRun">&#128736; Build</button>
+      <button class="btn primary" id="aiBuildApply" style="display:none">Load onto canvas</button>
+    </div>
+  </div>
+</div>
+
+<!-- Code export modal -->
+<div class="modal" id="code-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-card" role="document">
+    <div class="modal-head">
+      <h3 id="modal-title">Exported JS Code</h3>
+      <button class="modal-close" id="modalClose" aria-label="Close modal">&times;</button>
+    </div>
+    <textarea id="code-preview" readonly spellcheck="false"></textarea>
+    <div class="modal-actions">
+      <button class="btn" id="modalCopy">Copy to Clipboard</button>
+      <button class="btn primary" id="modalDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Case Comparison modal -->
+<div class="modal" id="compare-modal" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
+  <div class="modal-card compare-card" role="document">
+    <div class="modal-head">
+      <h3 id="compare-modal-title">What-If Case Comparison</h3>
+      <button class="modal-close" id="compareClose" aria-label="Close comparison">&times;</button>
+    </div>
+    <p class="muted-note" style="margin:0 0 8px">Select 2 or more cases (or Current Canvas vs saved cases) to compare unit counts, operating envelopes, and deterministic CAPEX estimates.</p>
+    <div class="cmp-list" id="compare-case-list"></div>
+    <div class="cmp-table-wrap" id="compare-table-wrap"></div>
+    <div class="modal-actions">
+      <button class="btn primary" id="compareDone">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI assistant modal -->
+<div class="modal" id="ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+  <div class="modal-card ai-card" role="document">
+    <div class="modal-head">
+      <h3 id="ai-modal-title">&#10022; ChemFlow AI</h3>
+      <button class="modal-close" id="aiClose" aria-label="Close AI assistant">&times;</button>
+    </div>
+    <div class="ai-tabs" role="tablist" aria-label="AI modes">
+      <button class="ai-tab active" data-ai-tab="suggest" role="tab" aria-selected="true">Suggestions</button>
+      <button class="ai-tab" data-ai-tab="optimize" role="tab" aria-selected="false">Optimize</button>
+      <button class="ai-tab" data-ai-tab="chat" role="tab" aria-selected="false">Chat</button>
+    </div>
+
+    <div class="ai-pane active" id="ai-pane-suggest" role="tabpanel">
+      <div class="ai-meta" id="ai-suggest-meta"></div>
+      <div id="ai-suggest-body"><div class="ai-empty">Click <strong>Analyse Flowsheet</strong> to get AI-powered suggestions for safety, energy efficiency, missing streams and operating conditions.</div></div>
+      <div class="modal-actions">
+        <button class="btn ai" id="aiSuggestRun">&#10022; Analyse Flowsheet</button>
+      </div>
+    </div>
+
+    <div class="ai-pane" id="ai-pane-optimize" role="tabpanel">
+      <div class="ai-meta" id="ai-optimize-meta"></div>
+      <div id="ai-optimize-body"><div class="ai-empty">Click <strong>Generate Optimization Plan</strong> to get safe operating-point improvements (temperature, pressure, flow) for existing units.</div></div>
+      <div class="modal-actions">
+        <button class="btn primary" id="aiOptimizeApplyAll" style="display:none">Apply All Changes</button>
+        <button class="btn ai" id="aiOptimizeRun">&#9889; Generate Optimization Plan</button>
+      </div>
+    </div>
+
+    <div class="ai-pane" id="ai-pane-chat" role="tabpanel">
+      <div class="ai-chat-log" id="ai-chat-log" aria-live="polite"></div>
+      <div class="ai-quick">
+        <button data-ai-quick="What are the biggest safety risks in this flowsheet?">Safety risks</button>
+        <button data-ai-quick="Suggest heat integration opportunities for this flowsheet.">Heat integration</button>
+        <button data-ai-quick="Check mass balance and missing streams.">Mass balance</button>
+        <button data-ai-quick="Raise the CSTR temperature by 10 C and add a recycle stream if beneficial.">Apply a change</button>
+      </div>
+      <form class="ai-chat-form" id="ai-chat-form">
+        <input id="ai-chat-input" type="text" placeholder="Ask about your flowsheet, e.g. 'raise reactor temperature to 140 C'" aria-label="Message to ChemFlow AI" autocomplete="off" />
+        <button class="btn ai" id="ai-chat-send" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const svg = $('canvas');
+  const propsBody = $('propsBody');
+  const statusText = $('status-text');
+  const liveRegion = $('live-region');
+
+  const TYPES = {
+    feed: { label: 'Feed', abbr: 'F', accent: '#38bdf8' },
+    product: { label: 'Product', abbr: 'P', accent: '#34d399' },
+    mixer: { label: 'Mixer', abbr: 'M', accent: '#38bdf8' },
+    hx: { label: 'Heat Exchanger', abbr: 'HX', accent: '#fb923c' },
+    cstr: { label: 'CSTR', abbr: 'R', accent: '#a78bfa' },
+    distillation: { label: 'Distillation', abbr: 'D', accent: '#60a5fa' },
+    electrolyzer: { label: 'Electrolyzer', abbr: 'E', accent: '#2dd4bf' },
+    'fuel-cell': { label: 'Fuel Cell', abbr: 'FC', accent: '#38bdf8' },
+    'pem-electrolyzer': { label: 'PEM Electrolyzer', abbr: 'PE', accent: '#a78bfa' },
+    'mesh-column': { label: 'MESH Column', abbr: 'MC', accent: '#60a5fa' },
+    'materials-reactor': { label: 'Materials Reactor', abbr: 'MR', accent: '#fbbf24' },
+    'water-treatment': { label: 'Water Treatment', abbr: 'WT', accent: '#2dd4bf' },
+    'corrosion-monitor': { label: 'Corrosion Monitor', abbr: 'CM', accent: '#f87171' },
+  };
+  const ORDER = ['feed', 'mixer', 'hx', 'cstr', 'distillation', 'electrolyzer', 'fuel-cell', 'product', 'mesh-column', 'pem-electrolyzer', 'materials-reactor', 'water-treatment', 'corrosion-monitor'];
+
+  const state = {
+    units: [], connections: [], selected: null,
+    mode: 'select', connectSrc: null,
+    dragging: null, dragOffset: { x: 0, y: 0 },
+    counters: {}, connCounter: 0, highContrast: false,
+    ai: { tab: 'suggest', busy: false, suggest: null, optimize: null, chat: [], applied: new Set() },
+  };
+  const NODE_W = 118, NODE_H = 58;
+
+  function announce(msg) {
+    statusText.textContent = msg;
+    liveRegion.textContent = msg;
+  }
+
+  function nextUnitId(type) {
+    const abbr = (TYPES[type]?.abbr || 'U').replace(/[^A-Z]/g, '') || 'U';
+    state.counters[abbr] = (state.counters[abbr] || 100) + 1;
+    let id = `${abbr}-${state.counters[abbr]}`;
+    while (state.units.some((u) => u.id === id)) {
+      state.counters[abbr] += 1;
+      id = `${abbr}-${state.counters[abbr]}`;
+    }
+    return id;
+  }
+
+  function addUnit(type, x, y, customId) {
+    const t = TYPES[type] ? type : 'feed';
+    const unit = {
+      id: customId || nextUnitId(t),
+      type: t, x: clamp(x, 12, 1000 - NODE_W - 12), y: clamp(y, 12, 560 - NODE_H - 12),
+      properties: { flowMode: 'mass', flowRate: 10, temp: 25, pressure: 1 },
+    };
+    state.units.push(unit);
+    state.selected = unit.id;
+    renderAll();
+    announce(`Added ${TYPES[t].label} (${unit.id})`);
+    return unit;
+  }
+
+  function deleteUnit(id) {
+    const idx = state.units.findIndex((u) => u.id === id);
+    if (idx === -1) return;
+    const removed = state.units[idx];
+    state.units.splice(idx, 1);
+    state.connections = state.connections.filter((c) => c.from !== id && c.to !== id);
+    if (state.selected === id) state.selected = null;
+    if (state.connectSrc === id) state.connectSrc = null;
+    renderAll();
+    announce(`Deleted ${removed.id}`);
+  }
+
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+  function svgPoint(evt) {
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return { x: 0, y: 0 };
+    const p = pt.matrixTransform(ctm.inverse());
+    return { x: p.x, y: p.y };
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function connectionPath(a, b) {
+    const ax = a.x + NODE_W, ay = a.y + NODE_H / 2;
+    const bx = b.x, by = b.y + NODE_H / 2;
+    if (bx > ax + 16) {
+      const mx = (ax + bx) / 2;
+      return `M${ax},${ay} C${mx},${ay} ${mx},${by} ${bx},${by}`;
+    }
+    // Route around below when target is left of / overlapping source
+    const lowY = Math.min(560 - 18, Math.max(a.y + NODE_H, b.y + NODE_H) + 54);
+    return `M${ax},${ay} L${ax + 26},${ay} L${ax + 26},${lowY} L${bx - 26},${lowY} L${bx - 26},${by} L${bx},${by}`;
+  }
+
+  function renderAll() {
+    const byId = Object.fromEntries(state.units.map((u) => [u.id, u]));
+    let s = `<defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M0,1 L9,5 L0,9 z" fill="var(--cf-teal)"/>
+      </marker>
+    </defs>`;
+
+    // Connections first (under units)
+    state.connections.forEach((c) => {
+      const a = byId[c.from], b = byId[c.to];
+      if (!a || !b) return;
+      const sel = state.selected && (state.selected === a.id || state.selected === b.id);
+      const d = connectionPath(a, b);
+      s += `<path class="stream${sel ? ' sel-stream' : ''}" d="${d}" marker-end="url(#arrow)"/>`;
+      const midX = (a.x + NODE_W + b.x) / 2;
+      const midY = (a.y + b.y) / 2 + NODE_H / 2 - 10;
+      const lx = clamp(midX, 40, 960), ly = clamp(midY, 20, 540);
+      s += `<rect class="stream-tag-bg" x="${lx - 23}" y="${ly - 9}" width="46" height="15" rx="4"/>`;
+      s += `<text class="stream-tag" x="${lx}" y="${ly + 2}" text-anchor="middle">${esc(c.id)}</text>`;
+    });
+
+    // Units
+    state.units.forEach((u) => {
+      const meta = TYPES[u.type] || { label: u.type, abbr: '?', accent: '#2dd4bf' };
+      const sel = state.selected === u.id;
+      const src = state.connectSrc === u.id;
+      s += `<g class="node${sel ? ' sel' : ''}${src ? ' connect-src' : ''}" data-id="${esc(u.id)}" transform="translate(${u.x},${u.y})">
+        <rect class="box" width="${NODE_W}" height="${NODE_H}" rx="9"/>
+        <path class="head" d="M9,0 H${NODE_W - 9} Q${NODE_W},0 ${NODE_W},9 V22 H0 V9 Q0,0 9,0 Z"/>
+        <rect x="8" y="6" width="16" height="12" rx="3" fill="${meta.accent}" opacity="0.92"/>
+        <text x="31" y="15" class="t-id">${esc(u.id)}</text>
+        <circle class="dot" cx="${NODE_W - 11}" cy="12" r="3.2"/>
+        <text x="9" y="37" class="t-type">${esc(meta.label)}</text>
+        <text x="9" y="50" class="t-meta">${u.properties.flowRate ?? 0} kg/s · ${u.properties.temp ?? 0} °C</text>
+      </g>`;
+    });
+
+    svg.innerHTML = s;
+    $('canvasBadge').textContent = `${state.units.length} units · ${state.connections.length} streams`;
+    const hints = {
+      select: 'Select / Drag mode · drag units to move · click palette to add',
+      connect: state.connectSrc ? `Connect mode · source ${state.connectSrc} selected — click target unit (Esc cancels)` : 'Connect mode · click source unit, then target unit',
+      delete: 'Delete mode · click a unit to remove it and its streams',
+    };
+    $('canvasHint').textContent = hints[state.mode];
+    svg.classList.toggle('mode-connect', state.mode === 'connect');
+    svg.classList.toggle('mode-delete', state.mode === 'delete');
+    syncDynDistUnitOptions();
+    renderProps();
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    state.connectSrc = null;
+    document.querySelectorAll('[data-mode]').forEach((b) => {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    renderAll();
+    announce(`${mode.charAt(0).toUpperCase() + mode.slice(1)} mode`);
+  }
+
+  function updateUnitProp(id, key, value) {
+    const u = state.units.find((x) => x.id === id);
+    if (!u) return;
+    u.properties[key] = value;
+    renderAll();
+  }
+  window.updateUnitProperty = updateUnitProp;
+
+  function renderProps() {
+    const u = state.units.find((x) => x.id === state.selected);
+    if (!u) {
+      let massFlow = 0;
+      state.units.forEach((n) => { if (n.type === 'feed') massFlow += Number(n.properties.flowRate) || 0; });
+      const totalFlow = state.units.reduce((sum, n) => sum + (Number(n.properties.flowRate) || 0), 0);
+      $('inspTitle').textContent = 'Flowsheet Summary';
+      propsBody.innerHTML = `
+        <div class="prop-card"><h4>Canvas Summary</h4>
+          <div class="prop-kv"><span>Units</span><span>${state.units.length}</span></div>
+          <div class="prop-kv"><span>Streams</span><span>${state.connections.length}</span></div>
+          <div class="prop-kv"><span>Feed Flow</span><span>${massFlow.toFixed(1)} kg/s</span></div>
+          <div class="prop-kv"><span>Total Unit Flow</span><span>${totalFlow.toFixed(1)} kg/s</span></div>
+        </div>
+        <div class="prop-card"><h4>Getting Started</h4>
+          <div class="muted-note">Click a unit to edit its properties. Use <strong>Connect</strong> to link two units, or click <strong>Load Sample Plant</strong> to load a working flowsheet.</div>
+        </div>`;
+      return;
+    }
+    $('inspTitle').textContent = u.id;
+    const meta = TYPES[u.type] || { label: u.type };
+    const conns = state.connections.filter((c) => c.from === u.id || c.to === u.id);
+    propsBody.innerHTML = `
+      <div class="prop-card"><h4>Unit Properties</h4>
+        <div class="prow"><label>ID</label><div class="prop-kv" style="width:100%"><span></span><span>${esc(u.id)}</span></div></div>
+        <div class="prow"><label>Type</label><div class="prop-kv" style="width:100%"><span></span><span>${esc(meta.label)}</span></div></div>
+        <div class="prow"><label for="pFlowMode">Flow Mode</label>
+          <select id="pFlowMode"><option value="mass"${u.properties.flowMode === 'mass' ? ' selected' : ''}>Mass Flow</option><option value="molar"${u.properties.flowMode === 'molar' ? ' selected' : ''}>Molar Flow</option></select></div>
+        <div class="prow"><label for="pFlow">Flow Rate</label><input id="pFlow" type="number" min="0" step="0.1" value="${esc(u.properties.flowRate)}" /></div>
+        <div class="prow"><label for="pTemp">Temp (°C)</label><input id="pTemp" type="number" step="1" value="${esc(u.properties.temp)}" /></div>
+        <div class="prow"><label for="pPres">Pressure (bar)</label><input id="pPres" type="number" step="0.1" value="${esc(u.properties.pressure)}" /></div>
+      </div>
+      <div class="prop-card"><h4>Equipment Sizing (HYSYS/DWSIM Rating)</h4>
+        <button class="btn" id="btnSizeUnit" style="width:100%;justify-content:center">Size Equipment</button>
+        <div id="unitSizingOut" class="muted-note" style="margin-top:6px">Click to compute engineering dimensions &amp; CAPEX.</div>
+      </div>
+      <div class="prop-card"><h4>Connected Streams (${conns.length})</h4>
+        ${conns.length ? conns.map((c) => `<div class="conn-item"><span><strong style="font-family:var(--cf-mono)">${esc(c.id)}</strong> ${esc(c.from)} → ${esc(c.to)}</span><button data-del-conn="${esc(c.id)}" title="Remove stream" aria-label="Remove stream ${esc(c.id)}">×</button></div>`).join('') : '<div class="muted-note">No streams connected yet. Switch to Connect mode.</div>'}
+      </div>`;
+
+    $('pFlowMode').onchange = (e) => updateUnitProp(u.id, 'flowMode', e.target.value);
+    $('pFlow').oninput = (e) => updateUnitProp(u.id, 'flowRate', parseFloat(e.target.value) || 0);
+    $('pTemp').oninput = (e) => updateUnitProp(u.id, 'temp', parseFloat(e.target.value) || 0);
+    $('pPres').oninput = (e) => updateUnitProp(u.id, 'pressure', parseFloat(e.target.value) || 0);
+    $('btnSizeUnit').onclick = async () => {
+      const out = $('unitSizingOut');
+      out.textContent = 'Sizing...';
+      try {
+        const r = await fetch(`/api/size/${encodeURIComponent(u.type)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ flowRate: u.properties.flowRate, temp: u.properties.temp, pressure: u.properties.pressure }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Sizing failed');
+        const rows = Object.entries(d)
+          .filter(([k]) => k !== 'equipment')
+          .map(([k, v]) => `<div class="prop-kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`)
+          .join('');
+        out.innerHTML = rows;
+        announce(`Sized ${u.id} (${d.equipment})`);
+      } catch (err) {
+        out.textContent = `Error: ${err.message}`;
+      }
+    };
+    propsBody.querySelectorAll('[data-del-conn]').forEach((btn) => {
+      btn.onclick = () => {
+        state.connections = state.connections.filter((c) => c.id !== btn.dataset.delConn);
+        renderAll();
+        announce(`Removed stream ${btn.dataset.delConn}`);
+      };
+    });
+  }
+
+  // Canvas interactions
+  svg.addEventListener('pointerdown', (e) => {
+    const nodeEl = e.target.closest('.node');
+    const id = nodeEl ? nodeEl.dataset.id : null;
+    if (state.mode === 'connect') {
+      if (!id) return;
+      if (!state.connectSrc) {
+        state.connectSrc = id;
+        renderAll();
+        announce(`Connect from ${id}: now click target unit`);
+      } else if (state.connectSrc !== id) {
+        const src = state.connectSrc;
+        if (state.connections.some((c) => c.from === src && c.to === id)) {
+          announce(`Stream ${src} → ${id} already exists`);
+          state.connectSrc = null;
+          renderAll();
+          return;
+        }
+        state.connCounter += 1;
+        const conn = { id: `S-${state.connCounter}`, from: src, to: id };
+        state.connections.push(conn);
+        state.connectSrc = null;
+        state.selected = id;
+        renderAll();
+        announce(`Connected ${src} → ${id} (${conn.id})`);
+      }
+      return;
+    }
+    if (state.mode === 'delete') {
+      if (id) deleteUnit(id);
+      return;
+    }
+    // select / drag
+    if (id) {
+      state.selected = id;
+      const u = state.units.find((x) => x.id === id);
+      const p = svgPoint(e);
+      state.dragging = id;
+      state.dragOffset.x = p.x - u.x;
+      state.dragOffset.y = p.y - u.y;
+      e.preventDefault();
+      renderAll();
+      announce(`Selected ${id}`);
+    } else if (state.selected) {
+      state.selected = null;
+      renderAll();
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!state.dragging) return;
+    const u = state.units.find((x) => x.id === state.dragging);
+    if (!u) return;
+    const p = svgPoint(e);
+    u.x = clamp(p.x - state.dragOffset.x, 8, 1000 - NODE_W - 8);
+    u.y = clamp(p.y - state.dragOffset.y, 8, 560 - NODE_H - 8);
+    renderAll();
+  });
+  window.addEventListener('pointerup', () => {
+    if (state.dragging) {
+      const u = state.units.find((x) => x.id === state.dragging);
+      state.dragging = null;
+      if (u) announce(`Moved ${u.id} to (${Math.round(u.x)}, ${Math.round(u.y)})`);
+    }
+  });
+
+  // Palette add buttons
+  document.querySelectorAll('[data-add]').forEach((btn) => {
+    btn.onclick = () => {
+      const n = state.units.length;
+      const x = 70 + (n % 6) * 135;
+      const y = 70 + Math.floor(n / 6) * 92;
+      addUnit(btn.dataset.add, x, y);
+    };
+  });
+
+  // Mode buttons
+  document.querySelectorAll('[data-mode]').forEach((btn) => {
+    btn.onclick = () => setMode(btn.dataset.mode);
+  });
+
+  function loadSample() {
+    state.units = [];
+    state.connections = [];
+    state.selected = null;
+    state.connectSrc = null;
+    state.counters = { F: 100, P: 100, M: 100, FL: 100, HX: 100, R: 100, D: 100, E: 100, FC: 100, PE: 100, MC: 100, MR: 100, WT: 100, CM: 100 };
+    const mk = (id, type, x, y, flowRate, temp, pressure) => {
+      const u = { id, type, x, y, properties: { flowMode: 'mass', flowRate, temp, pressure } };
+      state.units.push(u);
+      return u;
+    };
+    mk('F-101', 'feed', 60, 90, 12.5, 25, 2.0);
+    mk('M-101', 'mixer', 235, 90, 12.5, 38, 2.2);
+    mk('HX-101', 'hx', 235, 220, 12.5, 85, 2.0);
+    mk('R-101', 'cstr', 430, 150, 12.5, 120, 4.0);
+    mk('D-101', 'distillation', 625, 90, 12.5, 96, 2.6);
+    mk('P-101', 'product', 820, 90, 7.4, 40, 2.4);
+    mk('P-102', 'product', 820, 260, 5.1, 118, 2.4);
+    state.connections = [
+      { id: 'S-1', from: 'F-101', to: 'M-101' },
+      { id: 'S-2', from: 'M-101', to: 'HX-101' },
+      { id: 'S-3', from: 'HX-101', to: 'R-101' },
+      { id: 'S-4', from: 'R-101', to: 'D-101' },
+      { id: 'S-5', from: 'D-101', to: 'P-101' },
+      { id: 'S-6', from: 'D-101', to: 'P-102' },
+    ];
+    state.connCounter = 6;
+    setMode('select');
+    renderAll();
+    announce('Loaded sample plant: 7 units, 6 streams');
+  }
+
+  function clearCanvas() {
+    state.units = [];
+    state.connections = [];
+    state.selected = null;
+    state.connectSrc = null;
+    state.counters = {};
+    state.connCounter = 0;
+    renderAll();
+    announce('Canvas cleared');
+  }
+
+  function exportData() {
+    const data = {
+      units: state.units.map((u) => ({ id: u.id, type: u.type, x: Math.round(u.x), y: Math.round(u.y), properties: { ...u.properties } })),
+      connections: state.connections.map((c) => ({ ...c })),
+    };
+    try { localStorage.setItem('chemflow_last_flowsheet', JSON.stringify(data)); } catch (_) { /* storage unavailable */ }
+    return data;
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'flowsheet.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    announce('Exported flowsheet.json');
+  }
+
+  function generateESMCode() {
+    const data = exportData();
+    return `// Flowsheet Diagram - Generated Export
+// ${data.units.length} units, ${data.connections.length} connections
+export const units = ${JSON.stringify(data.units, null, 2)};
+
+export const connections = ${JSON.stringify(data.connections, null, 2)};
+`;
+  }
+
+  function openCodeModal() {
+    $('code-preview').value = generateESMCode();
+    $('code-modal').classList.add('open');
+    announce('Generated ESM code');
+  }
+  function closeCodeModal() { $('code-modal').classList.remove('open'); }
+
+  async function copyCode() {
+    const code = generateESMCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      announce('Code copied to clipboard');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = code; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); announce('Code copied to clipboard'); }
+      catch { announce('Copy failed — open Export JS Code and copy manually'); }
+      ta.remove();
+    }
+  }
+
+  $('export-json').onclick = exportJSON;
+  $('export-code').onclick = openCodeModal;
+  $('copy-code').onclick = copyCode;
+  $('modalClose').onclick = closeCodeModal;
+  $('modalDone').onclick = closeCodeModal;
+  $('modalCopy').onclick = copyCode;
+  $('code-modal').addEventListener('click', (e) => { if (e.target === $('code-modal')) closeCodeModal(); });
+  $('btnSample').onclick = loadSample;
+  $('btnClear').onclick = clearCanvas;
+
+  // Theme / high contrast toggle
+  $('theme-toggle').onclick = () => {
+    state.highContrast = !state.highContrast;
+    if (state.highContrast) document.documentElement.setAttribute('data-theme', 'high-contrast');
+    else document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('highContrast', String(state.highContrast));
+    announce(state.highContrast ? 'High contrast mode enabled' : 'High contrast mode disabled');
+  };
+  if (localStorage.getItem('highContrast') === 'true') {
+    state.highContrast = true;
+    document.documentElement.setAttribute('data-theme', 'high-contrast');
+  }
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (e.key === 'Escape') {
+      if (aiModal.classList.contains('open')) { closeAIModal(); return; }
+      if ($('compare-modal').classList.contains('open')) { closeCompareModal(); return; }
+      if ($('code-modal').classList.contains('open')) { closeCodeModal(); return; }
+      if (state.mode === 'connect' && state.connectSrc) { state.connectSrc = null; renderAll(); announce('Connection cancelled'); return; }
+      if (state.selected) { state.selected = null; renderAll(); announce('Deselected'); }
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected) {
+      e.preventDefault();
+      deleteUnit(state.selected);
+    }
+  });
+
+  // DomainConverter (local, instant)
+  const CONV = {
+    temperature: ['C', 'F', 'K'],
+    pressure: ['Pa', 'bar', 'atm', 'psi'],
+    power: ['W', 'kW', 'hp', 'BTU/h'],
+    mass: ['kg', 'lbs'],
+    energy: ['J', 'kWh', 'BTU', 'cal'],
+  };
+  function convertVal(cat, val, from, to) {
+    if (from === to) return val;
+    if (cat === 'temperature') {
+      const c = from === 'C' ? val : from === 'F' ? (val - 32) * 5 / 9 : val - 273.15;
+      return to === 'C' ? c : to === 'F' ? c * 9 / 5 + 32 : c + 273.15;
+    }
+    const f = {
+      pressure: { Pa: 1, bar: 1e5, atm: 101325, psi: 6894.757 },
+      power: { W: 1, kW: 1000, hp: 745.69987, 'BTU/h': 0.29307107 },
+      mass: { kg: 1, lbs: 0.45359237 },
+      energy: { J: 1, kWh: 3.6e6, BTU: 1055.05585, cal: 4.184 },
+    };
+    return (val * f[cat][from]) / f[cat][to];
+  }
+  (function initConverter() {
+    const catEl = $('ed-conv-cat'), valEl = $('ed-conv-val'), fromEl = $('ed-conv-from'), toEl = $('ed-conv-to'), resEl = $('ed-conv-res');
+    function update() {
+      const v = parseFloat(valEl.value) || 0;
+      const out = convertVal(catEl.value, v, fromEl.value, toEl.value);
+      resEl.textContent = `${v} ${fromEl.value} = ${Number(out.toFixed(4))} ${toEl.value}`;
+    }
+    function refresh() {
+      const cat = CONV[catEl.value] ? catEl.value : 'temperature';
+      if (!CONV[catEl.value]) catEl.value = cat;
+      const list = CONV[cat];
+      fromEl.innerHTML = list.map((u) => `<option value="${u}">${u}</option>`).join('');
+      toEl.innerHTML = list.map((u, i) => `<option value="${u}"${i === 1 ? ' selected' : ''}>${u}</option>`).join('');
+      update();
+    }
+    catEl.addEventListener('change', refresh);
+    valEl.addEventListener('input', update);
+    fromEl.addEventListener('change', update);
+    toEl.addEventListener('change', update);
+    refresh();
+  })();
+
+  // DWSIM import
+  $('ed-dwsim-input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const statusEl = $('ed-dwsim-status');
+    statusEl.textContent = `Importing ${file.name}…`;
+    announce(`Importing DWSIM file ${file.name}`);
+    try {
+      const buf = await file.arrayBuffer();
+      const r = await fetch(`/api/import/dwsim?filename=${encodeURIComponent(file.name)}`, { method: 'POST', body: buf });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      const imported = data.units || [];
+      if (!imported.length) { statusEl.textContent = `Loaded ${file.name} (0 units found)`; return; }
+      const baseN = state.units.length;
+      const idMap = new Map();
+      imported.forEach((u, i) => {
+        const rawName = String(u.id || u.name || `DWSIM-${i + 1}`);
+        const rawType = String(u.type || 'feed').toLowerCase();
+        let type = 'feed';
+        if (/mix/.test(rawType)) type = 'mixer';
+        else if (/heat|hx|exch/.test(rawType)) type = 'hx';
+        else if (/dist|column|tower/.test(rawType)) type = 'distillation';
+        else if (/pump|comp|valve/.test(rawType)) type = 'feed';
+        else if (/react|cstr/.test(rawType)) type = 'cstr';
+        else if (/elec|pem/.test(rawType)) type = 'pem-electrolyzer';
+        else if (/prod|sink|out/.test(rawType)) type = 'product';
+        const x = 60 + ((baseN + i) % 6) * 135;
+        const y = 60 + Math.floor((baseN + i) / 6) * 95;
+        const unit = {
+          id: rawName, type, x, y,
+          properties: { flowMode: 'mass', flowRate: Number(u.flowRate ?? u.m_dot ?? 10) || 0, temp: Number(u.temp ?? u.T ?? 25) || 0, pressure: Number(u.pressure ?? u.P ?? 1) || 0 },
+        };
+        state.units.push(unit);
+        idMap.set(rawName, rawName);
+      });
+      (data.connections || []).forEach((c) => {
+        const from = idMap.has(c.from) ? c.from : null;
+        const to = idMap.has(c.to) ? c.to : null;
+        if (!from || !to || from === to) return;
+        state.connCounter += 1;
+        state.connections.push({ id: `S-${state.connCounter}`, from, to });
+      });
+      renderAll();
+      statusEl.textContent = `Loaded ${imported.length} units, ${(data.connections || []).length} connections (${data.primaryThermoModel || 'DWSIM'})`;
+      announce(`Imported ${imported.length} DWSIM units`);
+    } catch (err) {
+      statusEl.textContent = `Import error: ${err.message}`;
+      announce('DWSIM import failed');
+    }
+  });
+
+  // ============ AI Assistant ============
+  const aiModal = $('ai-modal');
+
+  function setAIStatusBusy(btn, busy, label) {
+    if (!btn) return;
+    if (busy) {
+      btn.dataset.label = btn.textContent;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="ai-spin"></span>${esc(label || 'Thinking…')}`;
+    } else {
+      btn.disabled = false;
+      if (btn.dataset.label) btn.textContent = btn.dataset.label;
+    }
+  }
+
+  async function aiPost(path, payload) {
+    const r = await fetch(path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.message || data.error || `HTTP ${r.status}`);
+    return data;
+  }
+
+  function aiSourceChip(data) {
+    const ai = data.source === 'ai';
+    return `<span class="ai-chip ${ai ? 'ai' : 'local'}">${ai ? 'AI' : 'Rule-based fallback'} · ${esc(data.model || 'local')}</span>` +
+      (data.warning ? `<span class="ai-chip local" title="${esc(data.warning)}">gateway warning</span>` : '');
+  }
+
+  function aiRefreshMeta(el, data) {
+    if (!el) return;
+    if (!data) { el.innerHTML = ''; return; }
+    el.innerHTML = `${aiSourceChip(data)}<span>${state.units.length} units · ${state.connections.length} streams</span>`;
+  }
+
+  function openAIModal(tab) {
+    state.ai.tab = tab || 'suggest';
+    aiModal.classList.add('open');
+    switchAITab(state.ai.tab);
+    if (state.ai.tab === 'chat') renderAIChat();
+    announce('ChemFlow AI opened');
+  }
+
+  function closeAIModal() { aiModal.classList.remove('open'); }
+
+  function switchAITab(tab) {
+    state.ai.tab = tab;
+    document.querySelectorAll('[data-ai-tab]').forEach((b) => {
+      const on = b.dataset.aiTab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    document.querySelectorAll('.ai-pane').forEach((p) => {
+      p.classList.toggle('active', p.id === 'ai-pane-' + tab);
+    });
+    if (tab === 'chat') renderAIChat();
+  }
+
+  function actionLabel(a) {
+    if (!a) return '';
+    if (a.kind === 'set_property') return `Set ${a.unit} ${a.key} = ${a.value}`;
+    if (a.kind === 'connect') return `Connect ${a.from} → ${a.to}`;
+    if (a.kind === 'delete_connection') return `Remove stream ${a.id}`;
+    if (a.kind === 'add_unit') return `Add ${TYPES[a.type]?.label || a.type} unit`;
+    if (a.kind === 'delete_unit') return `Delete unit ${a.id}`;
+    return '';
+  }
+
+  function applyAIAction(a) {
+    if (!a || !a.kind) return { ok: false, msg: 'No executable change' };
+    const before = { units: state.units.map((u) => ({ ...u, properties: { ...u.properties } })), connections: state.connections.map((c) => ({ ...c })) };
+    try {
+      if (a.kind === 'set_property') {
+        const u = state.units.find((x) => x.id === a.unit);
+        if (!u) return { ok: false, msg: `Unit ${a.unit} not found` };
+        if (a.key === 'flowMode') {
+          if (!['mass', 'molar'].includes(a.value)) return { ok: false, msg: 'Invalid flow mode' };
+          u.properties.flowMode = a.value;
+        } else if (['flowRate', 'temp', 'pressure'].includes(a.key)) {
+          const v = Number(a.value);
+          if (!Number.isFinite(v)) return { ok: false, msg: 'Invalid numeric value' };
+          u.properties[a.key] = v;
+        } else return { ok: false, msg: 'Unsupported property' };
+        state.selected = u.id;
+        renderAll();
+        return { ok: true, msg: `Set ${u.id} ${a.key} to ${a.value}` };
+      }
+      if (a.kind === 'connect') {
+        const from = state.units.find((x) => x.id === a.from), to = state.units.find((x) => x.id === a.to);
+        if (!from || !to) return { ok: false, msg: 'Unit not found' };
+        if (from.id === to.id) return { ok: false, msg: 'Cannot connect a unit to itself' };
+        if (state.connections.some((c) => c.from === a.from && c.to === a.to)) return { ok: true, msg: `Stream ${a.from} → ${a.to} already exists` };
+        state.connCounter += 1;
+        state.connections.push({ id: `S-${state.connCounter}`, from: a.from, to: a.to });
+        renderAll();
+        return { ok: true, msg: `Connected ${a.from} → ${a.to}` };
+      }
+      if (a.kind === 'delete_connection') {
+        const had = state.connections.some((c) => c.id === a.id);
+        if (!had) return { ok: false, msg: `Stream ${a.id} not found` };
+        state.connections = state.connections.filter((c) => c.id !== a.id);
+        renderAll();
+        return { ok: true, msg: `Removed stream ${a.id}` };
+      }
+      if (a.kind === 'add_unit') {
+        const t = TYPES[a.type] ? a.type : null;
+        if (!t) return { ok: false, msg: `Unknown unit type ${a.type}` };
+        const n = state.units.length;
+        const u = addUnit(t, 70 + (n % 6) * 135, 70 + Math.floor(n / 6) * 92, a.id && !state.units.some((x) => x.id === a.id) ? a.id : undefined);
+        const props = a.properties || {};
+        if (['flowRate', 'temp', 'pressure'].some((k) => Number.isFinite(Number(props[k])))) {
+          u.properties.flowRate = Number.isFinite(Number(props.flowRate)) ? Number(props.flowRate) : u.properties.flowRate;
+          u.properties.temp = Number.isFinite(Number(props.temp)) ? Number(props.temp) : u.properties.temp;
+          u.properties.pressure = Number.isFinite(Number(props.pressure)) ? Number(props.pressure) : u.properties.pressure;
+        }
+        let extra = '';
+        if (a.connectFrom && state.units.some((x) => x.id === a.connectFrom) && a.connectFrom !== u.id && !state.connections.some((c) => c.from === a.connectFrom && c.to === u.id)) {
+          state.connCounter += 1;
+          state.connections.push({ id: `S-${state.connCounter}`, from: a.connectFrom, to: u.id });
+          extra = ` and connected ${a.connectFrom} → ${u.id}`;
+        }
+        renderAll();
+        return { ok: true, msg: `Added ${u.id}${extra}` };
+      }
+      if (a.kind === 'delete_unit') {
+        const u = state.units.find((x) => x.id === a.id);
+        if (!u) return { ok: false, msg: `Unit ${a.id} not found` };
+        deleteUnit(u.id);
+        return { ok: true, msg: `Deleted ${u.id}` };
+      }
+      return { ok: false, msg: 'Unsupported action' };
+    } catch (err) {
+      state.units = before.units; state.connections = before.connections;
+      renderAll();
+      return { ok: false, msg: err.message || 'Apply failed' };
+    }
+  }
+
+  function renderSuggestResults() {
+    const body = $('ai-suggest-body');
+    const data = state.ai.suggest;
+    if (!data) return;
+    aiRefreshMeta($('ai-suggest-meta'), data);
+    if (!data.suggestions?.length) {
+      body.innerHTML = `${data.warning ? `<div class="ai-warning">${esc(data.warning)}</div>` : ''}<div class="ai-summary">${esc(data.summary)}</div><div class="ai-empty">No suggestions returned.</div>`;
+      return;
+    }
+    body.innerHTML = `${data.warning ? `<div class="ai-warning">${esc(data.warning)}</div>` : ''}
+      <div class="ai-summary"><strong>Summary:</strong> ${esc(data.summary)}</div>
+      ${data.suggestions.map((s) => {
+        const key = 's:' + s.id + ':' + s.title;
+        const applied = state.ai.applied.has(key);
+        const canApply = s.apply && !applied;
+        return `<div class="ai-suggestion sev-${esc(s.severity)}">
+          <h5><span class="ai-sev">${esc(s.severity)}</span> ${esc(s.title)}</h5>
+          <p><strong>Why:</strong> ${esc(s.rationale)}</p>
+          <p><strong>Action:</strong> ${esc(s.action)}</p>
+          <div class="ai-sug-foot">
+            <span class="ai-target">Target: ${esc(s.target)}${s.apply ? ` · ${esc(actionLabel(s.apply))}` : ''}</span>
+            ${applied ? '<span class="ai-applied">✓ Applied</span>' : canApply ? `<button class="btn primary" data-apply-sug="${esc(s.id)}">Apply</button>` : '<span class="ai-target">Manual action</span>'}
+          </div>
+        </div>`;
+      }).join('')}`;
+    body.querySelectorAll('[data-apply-sug]').forEach((btn) => {
+      btn.onclick = () => {
+        const s = state.ai.suggest.suggestions.find((x) => x.id === btn.dataset.applySug);
+        if (!s || !s.apply) return;
+        const res = applyAIAction(s.apply);
+        if (res.ok) state.ai.applied.add('s:' + s.id + ':' + s.title);
+        renderSuggestResults();
+        announce(res.ok ? res.msg : res.msg);
+      };
+    });
+  }
+
+  async function runAISuggest() {
+    const btn = $('aiSuggestRun');
+    if (state.ai.busy) return;
+    state.ai.busy = true;
+    setAIStatusBusy(btn, true, 'Analysing flowsheet…');
+    $('ai-suggest-body').innerHTML = `<div class="ai-empty"><span class="ai-spin"></span>ChemFlow AI is reviewing ${state.units.length} units and ${state.connections.length} streams…</div>`;
+    announce('AI analysis in progress');
+    try {
+      const data = await aiPost('/api/ai/suggest', { flowsheet: exportData() });
+      state.ai.suggest = data;
+      renderSuggestResults();
+      announce(`AI review complete: ${data.suggestions?.length ?? 0} suggestions`);
+    } catch (err) {
+      $('ai-suggest-body').innerHTML = `<div class="ai-warning">AI request failed: ${esc(err.message)}</div>`;
+      announce('AI analysis failed');
+    } finally {
+      state.ai.busy = false;
+      setAIStatusBusy(btn, false);
+    }
+  }
+
+  function renderOptimizeResults() {
+    const body = $('ai-optimize-body');
+    const data = state.ai.optimize;
+    if (!data) return;
+    aiRefreshMeta($('ai-optimize-meta'), data);
+    const changes = data.changes || [];
+    if (!changes.length) {
+      body.innerHTML = `${data.warning ? `<div class="ai-warning">${esc(data.warning)}</div>` : ''}<div class="ai-summary">${esc(data.summary)}</div>`;
+      $('aiOptimizeApplyAll').style.display = 'none';
+      return;
+    }
+    body.innerHTML = `${data.warning ? `<div class="ai-warning">${esc(data.warning)}</div>` : ''}
+      <div class="ai-summary"><strong>Summary:</strong> ${esc(data.summary)}</div>
+      <table class="ai-changes"><thead><tr><th>Unit</th><th>Property</th><th>New Value</th><th>Reason</th></tr></thead><tbody>
+        ${changes.map((c, i) => {
+          const key = 'o:' + c.unit + ':' + c.key + ':' + c.value;
+          const done = state.ai.applied.has(key);
+          return `<tr><td><strong>${esc(c.unit)}</strong></td><td class="mono">${esc(c.key)}</td><td class="mono">${esc(c.value)}${done ? ' ✓' : ''}</td><td>${esc(c.reason)}</td></tr>`;
+        }).join('')}
+      </tbody></table>
+      ${(data.expectedBenefits || []).length ? `<div class="ai-summary"><strong>Expected benefits:</strong><br>${data.expectedBenefits.map((b) => '• ' + esc(b)).join('<br>')}</div>` : ''}`;
+    $('aiOptimizeApplyAll').style.display = '';
+  }
+
+  async function runAIOptimize() {
+    const btn = $('aiOptimizeRun');
+    if (state.ai.busy) return;
+    state.ai.busy = true;
+    setAIStatusBusy(btn, true, 'Optimizing…');
+    $('ai-optimize-body').innerHTML = `<div class="ai-empty"><span class="ai-spin"></span>ChemFlow AI is evaluating operating points…</div>`;
+    announce('AI optimization in progress');
+    try {
+      const data = await aiPost('/api/ai/optimize', { flowsheet: exportData() });
+      state.ai.optimize = data;
+      renderOptimizeResults();
+      announce(`Optimization plan ready: ${data.changes?.length ?? 0} changes`);
+    } catch (err) {
+      $('ai-optimize-body').innerHTML = `<div class="ai-warning">AI request failed: ${esc(err.message)}</div>`;
+      announce('AI optimization failed');
+    } finally {
+      state.ai.busy = false;
+      setAIStatusBusy(btn, false);
+    }
+  }
+
+  function applyOptimizeAll() {
+    const data = state.ai.optimize;
+    if (!data?.changes?.length) return;
+    let done = 0;
+    data.changes.forEach((c) => {
+      const key = 'o:' + c.unit + ':' + c.key + ':' + c.value;
+      if (state.ai.applied.has(key)) return;
+      const res = applyAIAction({ kind: 'set_property', unit: c.unit, key: c.key, value: c.value });
+      if (res.ok) { state.ai.applied.add(key); done += 1; }
+    });
+    renderOptimizeResults();
+    announce(`Applied ${done} optimization change(s) to the flowsheet`);
+  }
+
+  function renderAIChat() {
+    const log = $('ai-chat-log');
+    if (!state.ai.chat.length) {
+      log.innerHTML = '<div class="ai-msg bot">Hi! I am ChemFlow AI. Ask me about safety, heat integration, mass balance, or tell me to change unit properties — I can apply changes to the canvas.</div>';
+      return;
+    }
+    log.innerHTML = state.ai.chat.map((m, idx) => {
+      if (m.role === 'user') return `<div class="ai-msg user">${esc(m.content)}</div>`;
+      if (m.pending) return `<div class="ai-msg bot pending"><span class="ai-spin"></span>${esc(m.content)}</div>`;
+      const acts = (m.actions || []).map((a, ai) => {
+        const key = 'c:' + idx + ':' + ai;
+        const done = state.ai.applied.has(key);
+        return `<button class="btn${done ? '' : ' primary'}" data-apply-chat="${idx}:${ai}" ${done ? 'disabled' : ''}>${done ? '✓ Applied · ' : ''}${esc(actionLabel(a))}</button>`;
+      }).join('');
+      return `<div class="ai-msg bot">${esc(m.content)}${acts ? `<div class="ai-msg-actions">${acts}</div>` : ''}</div>`;
+    }).join('');
+    log.querySelectorAll('[data-apply-chat]').forEach((btn) => {
+      btn.onclick = () => {
+        const [mi, ai] = btn.dataset.applyChat.split(':').map(Number);
+        const m = state.ai.chat[mi];
+        const action = m?.actions?.[ai];
+        if (!action) return;
+        const res = applyAIAction(action);
+        if (res.ok) state.ai.applied.add(`c:${mi}:${ai}`);
+        renderAIChat();
+        announce(res.msg);
+      };
+    });
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function sendAIChat(text) {
+    const msg = String(text || '').trim();
+    if (!msg || state.ai.busy) return;
+    state.ai.busy = true;
+    state.ai.chat.push({ role: 'user', content: msg });
+    state.ai.chat.push({ role: 'assistant', content: 'Thinking…', pending: true });
+    renderAIChat();
+    $('ai-chat-send').disabled = true;
+    const history = state.ai.chat.filter((m) => !m.pending).slice(-9, -1).map((m) => ({ role: m.role, content: m.content }));
+    announce('AI is thinking');
+    try {
+      const data = await aiPost('/api/ai/chat', { flowsheet: exportData(), message: msg, history });
+      const pending = state.ai.chat.pop();
+      if (data.warning) state.ai.lastWarning = data.warning;
+      state.ai.chat.push({ role: 'assistant', content: data.reply || 'No reply returned.', actions: data.actions || [], source: data.source, warning: data.warning, model: data.model });
+      if (pending) pending.pending = false;
+      renderAIChat();
+      announce('AI replied');
+    } catch (err) {
+      state.ai.chat.pop();
+      state.ai.chat.push({ role: 'assistant', content: `AI request failed: ${err.message}` });
+      renderAIChat();
+      announce('AI chat failed');
+    } finally {
+      state.ai.busy = false;
+      $('ai-chat-send').disabled = false;
+    }
+  }
+
+  $('btnAISuggest').onclick = () => { openAIModal('suggest'); runAISuggest(); };
+  $('btnAIOptimize').onclick = () => { openAIModal('optimize'); runAIOptimize(); };
+  $('btnAIChat').onclick = () => openAIModal('chat');
+  $('btnAIBuild').onclick = () => openAIBuildModal();
+  $('aiClose').onclick = closeAIModal;
+  aiModal.addEventListener('click', (e) => { if (e.target === aiModal) closeAIModal(); });
+  document.querySelectorAll('[data-ai-tab]').forEach((b) => { b.onclick = () => switchAITab(b.dataset.aiTab); });
+  $('aiSuggestRun').onclick = runAISuggest;
+  $('aiOptimizeRun').onclick = runAIOptimize;
+  $('aiOptimizeApplyAll').onclick = applyOptimizeAll;
+  $('ai-chat-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $('ai-chat-input');
+    const v = input.value.trim();
+    if (!v) return;
+    input.value = '';
+    sendAIChat(v);
+  });
+  document.querySelectorAll('[data-ai-quick]').forEach((b) => { b.onclick = () => sendAIChat(b.dataset.aiQuick); });
+
+
+  let aiBuildResult = null;
+  function openAIBuildModal() {
+    aiBuildResult = null;
+    $('ai-build-prompt').value = '';
+    $('ai-build-meta').innerHTML = '';
+    $('ai-build-body').innerHTML = '<div class="ai-empty">Describe a process and click <strong>Build</strong>.</div>';
+    $('aiBuildApply').style.display = 'none';
+    $('ai-build-modal').classList.add('open');
+    announce('AI Build opened');
+  }
+  function closeAIBuildModal() { $('ai-build-modal').classList.remove('open'); }
+  async function runAIBuild() {
+    const prompt = $('ai-build-prompt').value.trim();
+    if (!prompt) { announce('Enter a description first'); return; }
+    const btn = $('aiBuildRun');
+    btn.disabled = true; btn.innerHTML = '<span class="ai-spin"></span>Building...';
+    $('ai-build-body').innerHTML = '<div class="ai-empty"><span class="ai-spin"></span>ChemFlow AI is building the flowsheet...</div>';
+    announce('AI is building flowsheet');
+    try {
+      const domain = $('ai-build-domain')?.value || 'general';
+      const r = await fetch('/api/ai/build', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: prompt, domain }) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.message || data.error || 'HTTP ' + r.status);
+      aiBuildResult = data;
+      $('ai-build-meta').innerHTML = aiSourceChip(data) + ' <span>' + (data.units?.length || 0) + ' units &middot; ' + (data.connections?.length || 0) + ' streams</span>';
+      $('ai-build-body').innerHTML = '<div class="ai-summary"><strong>Summary:</strong> ' + esc(data.summary) + '</div>' +
+        '<div class="ai-empty">' + (data.units || []).map((u) => esc(u.id) + ' (' + esc(u.type) + ')').join(', ') + '</div>';
+      $('aiBuildApply').style.display = data.units?.length ? '' : 'none';
+      announce('AI built flowsheet: ' + (data.units?.length || 0) + ' units');
+    } catch (err) {
+      $('ai-build-body').innerHTML = '<div class="ai-warning">AI request failed: ' + esc(err.message) + '</div>';
+      announce('AI build failed');
+    } finally {
+      btn.disabled = false; btn.textContent = '\u2692 AI Build';
+    }
+  }
+  function applyAIBuild() {
+    if (!aiBuildResult?.units?.length) return;
+    clearCanvas();
+    const idMap = new Map();
+    aiBuildResult.units.forEach((u, i) => {
+      const t = TYPES[u.type] ? u.type : 'feed';
+      const x = 70 + (i % 6) * 135;
+      const y = 70 + Math.floor(i / 6) * 92;
+      const unit = { id: String(u.id), type: t, x, y, properties: { flowMode: u.properties?.flowMode === 'molar' ? 'molar' : 'mass', flowRate: Number(u.properties?.flowRate) || 10, temp: Number(u.properties?.temp) || 25, pressure: Number(u.properties?.pressure) || 1 } };
+      state.units.push(unit);
+      idMap.set(String(u.id), String(u.id));
+    });
+    (aiBuildResult.connections || []).forEach((c) => {
+      const from = idMap.get(c.from); const to = idMap.get(c.to);
+      if (!from || !to || from === to) return;
+      if (state.connections.some((x) => x.from === from && x.to === to)) return;
+      state.connCounter += 1;
+      state.connections.push({ id: 'S-' + state.connCounter, from, to });
+    });
+    renderAll();
+    announce('Loaded AI flowsheet: ' + state.units.length + ' units, ' + state.connections.length + ' streams');
+    closeAIBuildModal();
+  }
+  $('aiBuildClose').onclick = closeAIBuildModal;
+  $('ai-build-modal').addEventListener('click', (e) => { if (e.target === $('ai-build-modal')) closeAIBuildModal(); });
+  $('aiBuildRun').onclick = runAIBuild;
+  $('aiBuildApply').onclick = applyAIBuild;
+
+  // ============ Dynamic Mode (Phase 2 & B1 Transient Chart / Disturbances) ============
+  const DYN_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fb923c', '#f472b6', '#fbbf24', '#2dd4bf', '#60a5fa', '#f87171', '#c084fc'];
+  let dynamicMode = false;
+  let lastDynResult = null;
+  let lastDynDisturbance = null;
+  let dynUnitFilter = 'all';
+
+  function syncDynDistUnitOptions() {
+    const sel = $('dynDistUnit');
+    if (!sel) return;
+    const prev = sel.value;
+    const opts = ['<option value="">None</option>']
+      .concat(state.units.map((u) => `<option value="${esc(u.id)}">${esc(u.id)}</option>`));
+    sel.innerHTML = opts.join('');
+    if (prev && state.units.some((u) => u.id === prev)) sel.value = prev;
+  }
+
+  function renderDynSubplot(opts) {
+    const { title, yUnit, seriesList, times, x0, y0, w, h, disturbance } = opts;
+    const vals = [];
+    seriesList.forEach((s) => s.values.forEach((v) => { if (Number.isFinite(v)) vals.push(v); }));
+    let yMin = vals.length ? Math.min(...vals) : 0;
+    let yMax = vals.length ? Math.max(...vals) : 100;
+    if (Math.abs(yMax - yMin) < 1e-6) { yMin -= 5; yMax += 5; }
+    else {
+      const pad = (yMax - yMin) * 0.08;
+      yMin -= pad;
+      yMax += pad;
+    }
+    const tMin = times.length ? times[0] : 0;
+    const tMax = times.length > 1 ? times[times.length - 1] : tMin + 1;
+    const tSpan = Math.max(1e-9, tMax - tMin);
+    const ySpan = Math.max(1e-9, yMax - yMin);
+    const px = (t) => x0 + ((t - tMin) / tSpan) * w;
+    const py = (v) => y0 + h - ((v - yMin) / ySpan) * h;
+
+    let out = `<text class="dyn-ax-title" x="${x0}" y="${y0 - 8}">${esc(title)} (${esc(yUnit)})</text>`;
+    // Horizontal gridlines (4 divisions)
+    for (let i = 0; i <= 4; i++) {
+      const frac = i / 4;
+      const gy = y0 + h - frac * h;
+      const gv = yMin + frac * ySpan;
+      out += `<line class="dyn-grid" x1="${x0}" y1="${gy.toFixed(1)}" x2="${x0 + w}" y2="${gy.toFixed(1)}"/>`;
+      out += `<text class="dyn-tick" x="${x0 - 6}" y="${(gy + 3).toFixed(1)}" text-anchor="end">${gv.toFixed(1)}</text>`;
+    }
+    // Vertical gridlines (5 divisions)
+    for (let i = 0; i <= 5; i++) {
+      const frac = i / 5;
+      const gx = x0 + frac * w;
+      const gt = tMin + frac * tSpan;
+      out += `<line class="dyn-grid" x1="${gx.toFixed(1)}" y1="${y0}" x2="${gx.toFixed(1)}" y2="${y0 + h}"/>`;
+      out += `<text class="dyn-tick" x="${gx.toFixed(1)}" y="${y0 + h + 13}" text-anchor="middle">${gt.toFixed(0)}s</text>`;
+    }
+    // Axes
+    out += `<line class="dyn-axis" x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0 + h}"/>`;
+    out += `<line class="dyn-axis" x1="${x0}" y1="${y0 + h}" x2="${x0 + w}" y2="${y0 + h}"/>`;
+
+    // Disturbance marker
+    if (disturbance && Number.isFinite(disturbance.atTime_s) && disturbance.atTime_s >= tMin && disturbance.atTime_s <= tMax) {
+      const dx = px(disturbance.atTime_s);
+      out += `<line x1="${dx.toFixed(1)}" y1="${y0}" x2="${dx.toFixed(1)}" y2="${y0 + h}" stroke="var(--cf-warn)" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+      out += `<text class="dyn-tick" x="${Math.min(x0 + w - 4, dx + 4).toFixed(1)}" y="${y0 + 11}" fill="var(--cf-warn)">${esc(disturbance.unitId)} ${disturbance.deltaTemp_C >= 0 ? '+' : ''}${disturbance.deltaTemp_C}°C @ ${disturbance.atTime_s}s</text>`;
+    }
+
+    // Series polylines & endpoints
+    seriesList.forEach((s) => {
+      const pts = [];
+      for (let i = 0; i < times.length && i < s.values.length; i++) {
+        pts.push(`${px(times[i]).toFixed(1)},${py(s.values[i]).toFixed(1)}`);
+      }
+      if (!pts.length) return;
+      out += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-opacity="${s.opacity}" points="${pts.join(' ')}"><title>${esc(s.id)}: ${s.values[0].toFixed(2)} -> ${s.values[s.values.length - 1].toFixed(2)} ${esc(yUnit)}</title></polyline>`;
+      const lastIdx = Math.min(times.length, s.values.length) - 1;
+      const lx = px(times[lastIdx]);
+      const ly = py(s.values[lastIdx]);
+      out += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.2" fill="${s.color}" opacity="${s.opacity}"><title>${esc(s.id)} (${times[lastIdx]}s): ${s.values[lastIdx].toFixed(2)} ${esc(yUnit)}</title></circle>`;
+    });
+    return out;
+  }
+
+  function renderDynamicResults() {
+    const body = $('dynResultsBody');
+    const data = lastDynResult;
+    if (!data) return;
+    const unitEntries = Object.entries(data.units || {});
+    const unitIds = unitEntries.map(([id]) => id);
+    if (dynUnitFilter !== 'all' && !unitIds.includes(dynUnitFilter)) dynUnitFilter = 'all';
+
+    const times = Array.isArray(data.times) && data.times.length ? data.times : [0];
+    const colorMap = new Map(unitIds.map((id, idx) => [id, DYN_COLORS[idx % DYN_COLORS.length]]));
+
+    const visibleEntries = dynUnitFilter === 'all' ? unitEntries : unitEntries.filter(([id]) => id === dynUnitFilter);
+    const tempSeries = visibleEntries.map(([id, u]) => ({
+      id,
+      color: colorMap.get(id),
+      width: dynUnitFilter === id ? 2.6 : 2,
+      opacity: 0.95,
+      values: (u.T_C || []).map((v) => Number(v) || 0),
+    }));
+    const convSeries = visibleEntries.map(([id, u]) => ({
+      id,
+      color: colorMap.get(id),
+      width: dynUnitFilter === id ? 2.6 : 2,
+      opacity: 0.95,
+      values: (u.conversion || []).map((v) => (Number(v) || 0) * 100),
+    }));
+
+    const svgChart = unitIds.length ? `
+      <div class="dyn-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <label for="dynChartUnitFilter" style="font-size:11px;color:var(--cf-text-secondary);font-weight:600">Filter Unit:</label>
+          <select id="dynChartUnitFilter" style="height:26px;background:var(--cf-bg-elevated);color:var(--cf-text);border:1px solid var(--cf-border-strong);border-radius:6px;padding:0 8px;font-size:11.5px">
+            <option value="all"${dynUnitFilter === 'all' ? ' selected' : ''}>All Units (${unitIds.length})</option>
+            ${unitIds.map((id) => `<option value="${esc(id)}"${dynUnitFilter === id ? ' selected' : ''}>${esc(id)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="dyn-legend" aria-label="Unit color legend">
+          ${unitIds.map((id) => {
+            const active = dynUnitFilter === id;
+            const dim = dynUnitFilter !== 'all' && !active;
+            return `<button type="button" class="dyn-leg-btn${active ? ' active' : ''}${dim ? ' dim' : ''}" data-dyn-unit="${esc(id)}"><span class="dyn-leg-dot" style="background:${colorMap.get(id)}"></span>${esc(id)}</button>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="dyn-chart-wrap">
+        <svg class="dyn-chart-svg" viewBox="0 0 860 350" role="img" aria-label="Transient temperature and conversion chart">
+          ${renderDynSubplot({ title: 'Unit Temperature T', yUnit: '°C', seriesList: tempSeries, times, x0: 56, y0: 24, w: 780, h: 122, disturbance: lastDynDisturbance })}
+          ${renderDynSubplot({ title: 'Reactor Conversion', yUnit: '%', seriesList: convSeries, times, x0: 56, y0: 194, w: 780, h: 122, disturbance: lastDynDisturbance })}
+          <text class="dyn-ax-title" x="446" y="344" text-anchor="middle">Time (s)</text>
+        </svg>
+      </div>` : '';
+
+    const rows = unitEntries.map(([id, u]) => {
+      const t0 = u.T_C[0], tEnd = u.T_C[u.T_C.length - 1];
+      const convEnd = (u.conversion[u.conversion.length - 1] * 100).toFixed(1);
+      const fEnd = u.flowRate[u.flowRate.length - 1];
+      return `<tr><td><strong>${esc(id)}</strong></td><td>${esc(u.type)}</td><td class="mono">${t0} °C → ${tEnd} °C</td><td class="mono">${convEnd}%</td><td class="mono">${fEnd} kg/s</td></tr>`;
+    }).join('');
+    body.innerHTML = `${svgChart}<table class="ai-changes"><thead><tr><th>Unit</th><th>Type</th><th>Temperature (t=0 → ${data.tFinal}s)</th><th>Conversion</th><th>Flow</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+    const filterEl = $('dynChartUnitFilter');
+    if (filterEl) {
+      filterEl.onchange = () => {
+        dynUnitFilter = filterEl.value || 'all';
+        renderDynamicResults();
+      };
+    }
+    body.querySelectorAll('[data-dyn-unit]').forEach((btn) => {
+      btn.onclick = () => {
+        const uid = btn.dataset.dynUnit;
+        dynUnitFilter = dynUnitFilter === uid ? 'all' : uid;
+        renderDynamicResults();
+      };
+    });
+  }
+
+  $('btnDynamicMode').onclick = () => {
+    dynamicMode = !dynamicMode;
+    $('btnDynamicMode').classList.toggle('active', dynamicMode);
+    $('btnDynamicMode').setAttribute('aria-pressed', String(dynamicMode));
+    $('dynControls').style.display = dynamicMode ? 'inline-flex' : 'none';
+    $('dynPanel').style.display = dynamicMode ? '' : 'none';
+    if (dynamicMode) syncDynDistUnitOptions();
+    announce(dynamicMode ? 'Dynamic Mode enabled' : 'Dynamic Mode disabled');
+  };
+  $('btnRunDynamic').onclick = async () => {
+    if (!state.units.length) { announce('Add units before running transient simulation'); return; }
+    const dt = parseFloat($('dynDt').value) || 1;
+    const tFinal = parseFloat($('dynTFinal').value) || 40;
+    const distUnit = ($('dynDistUnit')?.value || '').trim();
+    const distDeltaT = parseFloat($('dynDistDeltaT')?.value);
+    const distTime = parseFloat($('dynDistTime')?.value);
+    const hasDist = Boolean(distUnit) && Number.isFinite(distDeltaT) && distDeltaT !== 0;
+    const disturbance = hasDist ? {
+      unitId: distUnit,
+      atTime_s: Number.isFinite(distTime) && distTime >= 0 ? distTime : 0,
+      deltaTemp_C: distDeltaT,
+    } : null;
+
+    const badge = $('dynSummaryBadge');
+    const body = $('dynResultsBody');
+    badge.textContent = 'Integrating RK4...';
+    try {
+      const options = { dt, tFinal };
+      if (disturbance) options.disturbances = [disturbance];
+      const recycleCoupling = Boolean($('dynRecycleCoupling') && $('dynRecycleCoupling').checked);
+      const recycleMethod = ($('dynRecycleMethod') && $('dynRecycleMethod').value) || 'auto';
+      const recycleTolerance = Number($('dynRecycleTolerance') && $('dynRecycleTolerance').value) || 1e-9;
+      options.recycleCoupling = recycleCoupling;
+      options.recycleMethod = recycleMethod;
+      options.recycleTolerance = recycleTolerance;
+      const payload = { flowsheet: exportData(), options, recycleCoupling, recycleMethod, recycleTolerance };
+      if (disturbance) payload.disturbances = [disturbance];
+      const r = await fetch('/api/dynamics/flowsheet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.message || data.error || 'Dynamic run failed');
+      lastDynResult = data;
+      lastDynDisturbance = disturbance;
+      badge.textContent = `${data.steps} steps · dt=${data.dt}s · ${data.steadyStateReached ? 'Steady State Reached' : 'Transient'} (Δ=${data.finalMaxDelta})`;
+      const rec = data.recycles || {};
+      const recycleSummary = $('dynRecycleSummary');
+      if (recycleSummary) {
+        recycleSummary.textContent = `Recycles: ${rec.coupled ? 'coupled' : 'uncoupled'} · SCCs: ${rec.sccCount ?? 0} · ${rec.converged === false ? 'not converged' : 'converged'} · method: ${rec.method || recycleMethod} · final residual: ${Number(rec.finalResidual ?? 0).toExponential(2)}`;
+      }
+      renderDynamicResults();
+      announce(`Dynamic simulation complete: ${data.steps} steps`);
+    } catch (err) {
+      badge.textContent = 'Error';
+      body.innerHTML = `<div class="ai-warning">Dynamic simulation failed: ${esc(err.message)}</div>`;
+    }
+  };
+
+  // ============ Scenario / Case Management (Phase 6 & B7) ============
+  const CASE_KEY = 'chemflow_cases';
+  function getCases() {
+    try { return JSON.parse(localStorage.getItem(CASE_KEY) || '{}'); } catch { return {}; }
+  }
+  function refreshCaseDropdown(selectedName = '') {
+    const cases = getCases();
+    const sel = $('caseSelect');
+    const names = Object.keys(cases).sort();
+    sel.innerHTML = '<option value="">-- Cases (' + names.length + ') --</option>' +
+      names.map((n) => `<option value="${esc(n)}"${n === selectedName ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  }
+  $('btnSaveCase').onclick = () => {
+    const name = prompt('Enter case name:', $('caseSelect').value || `Case-${new Date().toLocaleTimeString()}`);
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    const data = exportData();
+    const cases = getCases();
+    cases[clean] = { savedAt: new Date().toISOString(), ...data };
+    localStorage.setItem(CASE_KEY, JSON.stringify(cases));
+    refreshCaseDropdown(clean);
+    announce(`Saved case "${clean}"`);
+    fetch('/api/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: clean, units: data.units, connections: data.connections }),
+    }).catch(() => {});
+  };
+  $('btnLoadCase').onclick = () => {
+    const name = $('caseSelect').value;
+    if (!name) { announce('Select a saved case first'); return; }
+    const c = getCases()[name];
+    if (!c || !Array.isArray(c.units)) { announce('Case not found'); return; }
+    clearCanvas();
+    c.units.forEach((u) => state.units.push({ ...u, properties: { ...u.properties } }));
+    (c.connections || []).forEach((cn) => state.connections.push({ ...cn }));
+    state.connCounter = Math.max(0, ...state.connections.map((cn) => {
+      const m = /^S-(\d+)$/.exec(String(cn.id || ''));
+      return m ? Number(m[1]) : 0;
+    }));
+    renderAll();
+    announce(`Loaded case "${name}" (${state.units.length} units)`);
+  };
+  $('btnNewCase').onclick = () => {
+    clearCanvas();
+    $('caseSelect').value = '';
+    announce('Started new blank case');
+  };
+  $('btnDeleteCase').onclick = () => {
+    const name = $('caseSelect').value;
+    if (!name) { announce('Select a saved case first'); return; }
+    const cases = getCases();
+    if (!Object.prototype.hasOwnProperty.call(cases, name)) {
+      announce('Case not found');
+      return;
+    }
+    delete cases[name];
+    localStorage.setItem(CASE_KEY, JSON.stringify(cases));
+    refreshCaseDropdown('');
+    announce(`Deleted case "${name}"`);
+    fetch(`/api/cases/${encodeURIComponent(name)}`, { method: 'DELETE' }).catch(() => {});
+  };
+
+  function estimateUnitCapexUSD(u) {
+    const t = String(u?.type || '').toLowerCase();
+    const flow = Math.max(0.1, Number(u?.properties?.flowRate) || 10);
+    if (t === 'feed' || t === 'product') return 0;
+    if (t === 'mixer') return 12000;
+    if (t === 'hx') return 28000 * Math.pow(flow / 10, 0.65);
+    if (t === 'cstr' || t === 'materials-reactor') return 45000 * Math.pow(flow / 10, 0.62);
+    if (t === 'distillation' || t === 'mesh-column') return 85000 * Math.pow(flow / 10, 0.72);
+    if (t === 'electrolyzer' || t === 'pem-electrolyzer' || t === 'fuel-cell') return 65000 * Math.pow(flow / 10, 0.7);
+    if (t === 'water-treatment') return 35000 * Math.pow(flow / 10, 0.65);
+    return 15000 * Math.pow(flow / 10, 0.6);
+  }
+
+  function computeFlowsheetMetrics(fs) {
+    const units = Array.isArray(fs?.units) ? fs.units : [];
+    const conns = Array.isArray(fs?.connections) ? fs.connections : [];
+    const feedFlow = units.reduce((sum, u) => sum + (u.type === 'feed' ? (Number(u.properties?.flowRate) || 0) : 0), 0);
+    const temps = units.map((u) => Number(u.properties?.temp)).filter(Number.isFinite);
+    const press = units.map((u) => Number(u.properties?.pressure)).filter(Number.isFinite);
+    const capex = units.reduce((sum, u) => sum + estimateUnitCapexUSD(u), 0);
+    return {
+      units: units.length,
+      streams: conns.length,
+      feedFlow,
+      maxT: temps.length ? Math.max(...temps) : 0,
+      maxP: press.length ? Math.max(...press) : 0,
+      capex: Math.round(capex),
+    };
+  }
+
+  const compareModal = $('compare-modal');
+  function closeCompareModal() { compareModal.classList.remove('open'); }
+  function renderCompareTable() {
+    const cases = getCases();
+    const checked = Array.from(compareModal.querySelectorAll('input[data-cmp-name]:checked')).map((el) => el.dataset.cmpName);
+    const wrap = $('compare-table-wrap');
+    if (checked.length < 2) {
+      wrap.innerHTML = '<div class="ai-empty">Select at least <strong>2</strong> cases above to compare side-by-side.</div>';
+      return;
+    }
+    const items = checked.map((name) => {
+      const fs = name === '__CURRENT__' ? exportData() : cases[name];
+      const label = name === '__CURRENT__' ? 'Current Canvas' : name;
+      return { key: name, label, m: computeFlowsheetMetrics(fs) };
+    });
+    const base = items[0].m;
+    const fmtDelta = (val, bVal) => {
+      if (!Number.isFinite(bVal) || bVal === 0) return val === 0 ? '<span class="cmp-delta">0.0%</span>' : '<span class="cmp-delta">n/a</span>';
+      const pct = ((val - bVal) / Math.abs(bVal)) * 100;
+      const cls = pct > 0.05 ? ' up' : pct < -0.05 ? ' down' : '';
+      return `<span class="cmp-delta${cls}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>`;
+    };
+    const metricRows = [
+      { label: 'Units', key: 'units', fmt: (v) => String(v) },
+      { label: 'Streams', key: 'streams', fmt: (v) => String(v) },
+      { label: 'Feed Flow (kg/s)', key: 'feedFlow', fmt: (v) => v.toFixed(1) },
+      { label: 'Max T (°C)', key: 'maxT', fmt: (v) => v.toFixed(1) },
+      { label: 'Max P (bar)', key: 'maxP', fmt: (v) => v.toFixed(2) },
+      { label: 'Est. CAPEX ($)', key: 'capex', fmt: (v) => '$' + v.toLocaleString('en-US') },
+    ];
+    wrap.innerHTML = `<table class="ai-changes">
+      <thead><tr><th>Metric</th>${items.map((it, idx) => `<th>${esc(it.label)}${idx === 0 ? ' <span class="ai-chip">Baseline</span>' : ''}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${metricRows.map((row) => `<tr><td><strong>${esc(row.label)}</strong></td>${items.map((it, idx) => `<td class="mono">${esc(row.fmt(it.m[row.key]))}${idx > 0 ? fmtDelta(it.m[row.key], base[row.key]) : ''}</td>`).join('')}</tr>`).join('')}
+      </tbody>
+    </table>`;
+  }
+  function openCompareModal() {
+    const cases = getCases();
+    const names = Object.keys(cases).sort();
+    const listEl = $('compare-case-list');
+    const entries = [{ key: '__CURRENT__', label: `Current Canvas (${state.units.length} units)` }]
+      .concat(names.map((n) => ({ key: n, label: n })));
+    const defaultChecked = new Set();
+    if (names.length >= 2) {
+      const sel = $('caseSelect').value;
+      if (sel && names.includes(sel)) defaultChecked.add(sel);
+      names.forEach((n) => { if (defaultChecked.size < 2) defaultChecked.add(n); });
+    } else {
+      defaultChecked.add('__CURRENT__');
+      if (names.length === 1) defaultChecked.add(names[0]);
+    }
+    listEl.innerHTML = entries.map((e) => `<label class="cmp-item"><input type="checkbox" data-cmp-name="${esc(e.key)}"${defaultChecked.has(e.key) ? ' checked' : ''} /><span>${esc(e.label)}</span></label>`).join('');
+    listEl.querySelectorAll('input[data-cmp-name]').forEach((cb) => {
+      cb.onchange = renderCompareTable;
+    });
+    renderCompareTable();
+    compareModal.classList.add('open');
+    announce('Opened case comparison');
+  }
+  $('btnCompareCases').onclick = openCompareModal;
+  $('compareClose').onclick = closeCompareModal;
+  $('compareDone').onclick = closeCompareModal;
+  compareModal.addEventListener('click', (e) => { if (e.target === compareModal) closeCompareModal(); });
+
+  refreshCaseDropdown();
+
+  // Boot
+  loadSample();
+  setMode('select');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Compiled binaries / installer payload (too large for git; publish via GitHub Releases)
+dist/
+
+# Secrets / local keys
+scripts/.pak-key
+.env
+.env.*
+
+# Logs & temporary files
+*.log
+error.log
+output.log
+*.bak
+*.old
+console.error(e.message))'
+outfile.txt
+test_output.txt
+thermo-out.txt
+tmp_absorber.txt
+tmpflash.txt
+results.txt
+results2.txt
+summary.txt
+unit_plugins.txt
+
+# OS files
+.DS_Store
+Thumbs.db

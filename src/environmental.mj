@@ -1,0 +1,410 @@
+/**
+ * ASURA 2.0: Expanded Engineering Domains
+ * Phase 6: Environmental Engineering Domain
+ * ~60k tokens, 6 weeks
+ * Expands ChemFlow into environmental engineering domain
+ * Water treatment, air pollution control, wastewater processing
+ */
+
+// Environmental Engineering Component Database
+// Water treatment ions, air pollution control chemicals, wastewater nutrients,
+// pH adjusters, coagulants, and solid waste constituents
+
+const ENVIRONMENTAL_COMPONENTS = {
+  // Water Treatment Ions
+  'calcium': {    // Ca2+ - water hardness, coagulation
+    Tc: 508.0, Pc: 73.8, omega: 0.0,
+    shomate: {A: 25.00, B: 3.500, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 40.08, charge: 2, nist_ref: 'NIST: Calcium properties',
+    water_treatment: true, hardness_contribution: 1.0
+  },
+  'magnesium': {  // Mg2+ - water hardness
+    Tc: 563.0, Pc: 49.9, omega: 0.0,
+    shomate: {A: 26.00, B: 4.000, C: -1.200, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 24.31, charge: 2, nist_ref: 'NIST: Magnesium properties',
+    water_treatment: true, hardness_contribution: 0.63
+  },
+  'sodium': {     // Na+ - salinity, ion exchange
+    Tc: 250.0, Pc: 10.3, omega: 0.0,
+    shomate: {A: 20.00, B: 2.000, C: -0.500, D: 0.0, E: 0.0, temp_range: {low: 100, high: 600, unit: 'K'}},
+    mw: 22.99, charge: 1, nist_ref: 'NIST: Sodium properties',
+    water_treatment: true, salinity_factor: 1.0
+  },
+  'potassium': {  // K+ - nutrient, ion exchange
+    Tc: 360.0, Pc: 4.9, omega: 0.0,
+    shomate: {A: 24.00, B: 3.000, C: -0.800, D: 0.0, E: 0.0, temp_range: {low: 150, high: 700, unit: 'K'}},
+    mw: 39.10, charge: 1, nist_ref: 'NIST: Potassium properties',
+    water_treatment: true, nutrient_factor: 1.0
+  },
+  'chloride': {   // Cl- - salinity, disinfection byproduct precursor
+    Tc: 417.0, Pc: 7.4, omega: 0.0,
+    shomate: {A: 18.00, B: 2.500, C: -0.300, D: 0.0, E: 0.0, temp_range: {low: 100, high: 600, unit: 'K'}},
+    mw: 35.45, charge: -1, nist_ref: 'NIST: Chloride properties',
+    water_treatment: true, salinity_factor: 1.0,
+    disinfection_byproduct_precursor: true
+  },
+  'sulfate': {    // SO42- - corrosion, scale formation
+    Tc: 530.0, Pc: 4.6, omega: 0.0,
+    shomate: {A: 27.00, B: 4.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 96.06, charge: -2, nist_ref: 'NIST: Sulfate properties',
+    water_treatment: true, scale_former: true
+  },
+  'nitrate': {    // NO3- - nutrient removal, eutrophication
+    Tc: 548.0, Pc: 5.0, omega: 0.0,
+    shomate: {A: 25.00, B: 4.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 150, high: 700, unit: 'K'}},
+    mw: 62.00, charge: -1, nist_ref: 'NIST: Nitrate properties',
+    water_treatment: true, nutrient_removal: true,
+    eutrophication_potential: 1.0
+  },
+  'phosphate': {  // PO43- - nutrient removal, scaling
+    Tc: 570.0, Pc: 4.4, omega: 0.0,
+    shomate: {A: 28.00, B: 4.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 94.97, charge: -3, nist_ref: 'NIST: Phosphate properties',
+    water_treatment: true, nutrient_removal: true,
+    scaling_potential: true, eutrophication_potential: 3.0
+  },
+
+  // pH Adjusters
+  'sodium_hydroxide': {  // NaOH - caustic, pH up
+    Tc: 587.0, Pc: 40.0, omega: 0.0,
+    shomate: {A: 28.00, B: 3.500, C: 1.000, D: -0.500, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 40.00, charge: -1, nist_ref: 'NIST: Sodium hydroxide properties',
+    ph_adjuster: true, direction: 'up', strength: 'strong'
+  },
+  'potassium_hydroxide': { // KOH - caustic, pH up
+    Tc: 580.0, Pc: 38.0, omega: 0.0,
+    shomate: {A: 27.00, B: 3.300, C: 0.900, D: -0.400, E: 0.0, temp_range: {low: 200, high: 780, unit: 'K'}},
+    mw: 56.11, charge: -1, nist_ref: 'NIST: Potassium hydroxide properties',
+    ph_adjuster: true, direction: 'up', strength: 'strong'
+  },
+  'calcium_hydroxide': { // Ca(OH)2 - lime, pH up
+    Tc: 600.0, Pc: 5.9, omega: 0.0,
+    shomate: {A: 30.00, B: 5.000, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 250, high: 850, unit: 'K'}},
+    mw: 74.09, charge: -2, nist_ref: 'NIST: Calcium hydroxide properties',
+    ph_adjuster: true, direction: 'up', strength: 'medium', solubility: 1.73 // g/L at 20°C
+  },
+  'magnesium_hydroxide': { // Mg(OH)2 - milk of magnesia, pH up
+    Tc: 610.0, Pc: 5.1, omega: 0.0,
+    shomate: {A: 32.00, B: 5.500, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 250, high: 850, unit: 'K'}},
+    mw: 58.32, charge: -2, nist_ref: 'NIST: Magnesium hydroxide properties',
+    ph_adjuster: true, direction: 'up', strength: 'low', solubility: 0.012 // g/L at 20°C
+  },
+  'carbon_dioxide': {   // CO2 - pH down (acidification)
+    Tc: 304.13, Pc: 73.82, omega: 0.228,
+    shomate: {A: 23.67, B: 5.2468, C: 2.2807, D: -1.0286, E: 0.0905, temp_range: {low: 200, high: 1500, unit: 'K'}},
+    mw: 44.01, charge: -0.5, nist_ref: 'NIST: CO2 properties',
+    ph_adjuster: true, direction: 'down', form: 'carbonic_acid'
+  },
+  'sulfuric_acid': {    // H2SO4 - strong acid, pH down
+    Tc: 640.0, Pc: 46.0, omega: 0.400,
+    shomate: {A: 30.00, B: 5.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 98.08, charge: -2, nist_ref: 'NIST: Sulfuric acid properties',
+    ph_adjuster: true, direction: 'down', strength: 'strong'
+  },
+  'nitric_acid': {      // HNO3 - strong acid, pH down
+    Tc: 560.0, Pc: 53.0, omega: 0.0,
+    shomate: {A: 26.00, B: 4.500, C: -1.200, D: 0.0, E: 0.0, temp_range: {low: 150, high: 650, unit: 'K'}},
+    mw: 63.01, charge: -1, nist_ref: 'NIST: Nitric acid properties',
+    ph_adjuster: true, direction: 'down', strength: 'strong'
+  },
+
+  // Coagulants/Flocculation
+  'aluminum_sulfate': { // Alum - primary coagulant
+    Tc: 630.0, Pc: 4.0, omega: 0.0,
+    shomate: {A: 35.00, B: 6.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 598.20, charge: -2, nist_ref: 'NIST: Aluminum sulfate properties',
+    coagulant: true, type: 'aluminum', effectiveness_pH: {min: 5.0, max: 8.0}
+  },
+  'polyaluminum_chloride': { // PAC - enhanced coagulant
+    Tc: 650.0, Pc: 3.5, omega: 0.0,
+    shomate: {A: 38.00, B: 6.500, C: -2.200, D: 0.0, E: 0.0, temp_range: {low: 250, high: 850, unit: 'K'}},
+    mw: 800, charge: -2, nist_ref: 'NIST: Polyaluminum chloride properties',
+    coagulant: true, type: 'aluminum_polymer', effectiveness_pH: {min: 5.5, max: 8.5}
+  },
+  'ferric_chloride': {  // FeCl3 - coagulant
+    Tc: 600.0, Pc: 5.8, omega: 0.0,
+    shomate: {A: 33.00, B: 5.500, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 162.20, charge: -3, nist_ref: 'NIST: Ferric chloride properties',
+    coagulant: true, type: 'iron', effectiveness_pH: {min: 5.0, max: 8.0}
+  },
+  'ferric_sulfate': {   // Fe2(SO4)3 - coagulant
+    Tc: 620.0, Pc: 4.5, omega: 0.0,
+    shomate: {A: 34.00, B: 5.800, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 399.88, charge: -3, nist_ref: 'NIST: Ferric sulfate properties',
+    coagulant: true, type: 'iron', effectiveness_pH: {min: 5.0, max: 8.0}
+  },
+
+  // Air Pollution Control
+  'ammonia': {     // NH3 - SNCR/SCR for NOx removal
+    Tc: 405.55, Pc: 113.82, omega: 0.250,
+    shomate: {A: 31.45, B: 3.5705, C: 3.7239, D: -1.5368, E: 0.0586, temp_range: {low: 100, high: 600, unit: 'K'}},
+    mw: 17.03, charge: -1, nist_ref: 'NIST: Ammonia properties',
+    air_pollution_control: true, application: 'NOx_reduction',
+    temperature_window: {min: 850, max: 1100} // °C for SCR
+  },
+  'urea': {       // (NH2)2CO - SCR reductant
+    Tc: 450.0, Pc: 3.8, omega: 0.350,
+    shomate: {A: 30.00, B: 5.000, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 60.06, nist_ref: 'NIST: Urea properties',
+    air_pollution_control: true, application: 'NOx_reduction',
+    prilling_temp: 135 // °C
+  },
+  'activated_carbon': { // PAC - mercury, VOC, odor control
+    Tc: 900, Pc: 35.0, omega: 0.600, // CRC/EPA adsorption reference
+    shomate: {A: 50.00, B: 9.000, C: -3.000, D: 0.0, E: 0.0, temp_range: {low: 300, high: 1200, unit: 'K'}},
+    mw: 1200, nist_ref: 'NIST: Activated carbon properties',
+    air_pollution_control: true, application: 'VOC_mercury_odor',
+    surface_area_m2_per_g: 1000, // typical
+    pore_volume_cc_per_g: 0.5
+  },
+  'limestone': {  // CaCO3 - SO2 scrubbing
+    Tc: 550.0, Pc: 4.5, omega: 0.0,
+    shomate: {A: 25.00, B: 4.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 100.09, nist_ref: 'NIST: Limestone properties',
+    air_pollution_control: true, application: 'SO2_scrubbing',
+    reactivity_factor: 1.0
+  },
+
+  // Wastewater Treatment
+  'glucose': {    // BOD5 substrate
+    Tc: 652.0, Pc: 4.0, omega: 0.550,
+    shomate: {A: 30.00, B: 6.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 180.16, nist_ref: 'NIST: Glucose properties',
+    wastewater: true, bod5_substrate: true, cod_factor: 1.5
+  },
+  'acetic_acid': { // VFA - volatile fatty acids
+    Tc: 550.0, Pc: 5.8, omega: 0.400,
+    shomate: {A: 30.00, B: 5.500, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 60.05, nist_ref: 'NIST: Acetic acid properties',
+    wastewater: true, bod5_substrate: true, cod_factor: 1.8
+  },
+  'methanol': {   // COD substrate, denitrification
+    Tc: 512.58, Pc: 78.54, omega: 0.564,
+    shomate: {A: 26.10, B: 5.69, C: 2.58, D: -2.30, E: 0.0, temp_range: {low: 150, high: 600, unit: 'K'}},
+    mw: 32.04, nist_ref: 'NIST: Methanol properties',
+    wastewater: true, cod_substrate: true, denitrification: true
+  },
+
+  // Solid Waste & Verified Leachate Ions (CRC Handbook / NBS Tables)
+  'bicarbonate': { // HCO3- - leachate alkalinity buffer
+    Tc: 540.0, Pc: 6.0, omega: 0.0,
+    shomate: {A: 25.00, B: 4.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 61.017, charge: -1, hydrated_radius_pm: 364, deltaHf_kJ_mol: -691.99, deltaGf_kJ_mol: -586.77,
+    nist_ref: 'CRC Handbook / NBS Tables: HCO3-', water_treatment: true, solid_waste: true
+  },
+  'carbonate': { // CO3_2- - leachate alkalinity
+    Tc: 560.0, Pc: 5.5, omega: 0.0,
+    shomate: {A: 26.00, B: 4.200, C: -1.100, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 60.009, charge: -2, hydrated_radius_pm: 394, deltaHf_kJ_mol: -677.14, deltaGf_kJ_mol: -527.81,
+    nist_ref: 'CRC Handbook / NBS Tables: CO3^2-', water_treatment: true, solid_waste: true
+  },
+  'ammonium': { // NH4+ - leachate nitrogen
+    Tc: 410.0, Pc: 90.0, omega: 0.200,
+    shomate: {A: 28.00, B: 3.500, C: 1.500, D: -0.500, E: 0.0, temp_range: {low: 200, high: 650, unit: 'K'}},
+    mw: 18.039, charge: 1, hydrated_radius_pm: 331, deltaHf_kJ_mol: -132.51, deltaGf_kJ_mol: -79.31,
+    nist_ref: 'CRC Handbook / NBS Tables: NH4+', water_treatment: true, solid_waste: true
+  },
+  'leachate_major': { // Verified major landfill leachate ion composition (CRC / EPA)
+    mw: 44.30,
+    nist_ref: 'CRC Handbook / NBS Tables / US EPA Landfill Leachate Reference',
+    solid_waste: true,
+    leachate: true,
+    ions: {
+      'NH4+': { mw: 18.039, charge: 1, hydrated_radius_pm: 331, deltaHf_kJ_mol: -132.51 },
+      'Na+': { mw: 22.990, charge: 1, hydrated_radius_pm: 358, deltaHf_kJ_mol: -240.12 },
+      'Cl-': { mw: 35.453, charge: -1, hydrated_radius_pm: 332, deltaHf_kJ_mol: -167.16 },
+      'Ca2+': { mw: 40.078, charge: 2, hydrated_radius_pm: 412, deltaHf_kJ_mol: -542.83 },
+      'Mg2+': { mw: 24.305, charge: 2, hydrated_radius_pm: 428, deltaHf_kJ_mol: -466.85 },
+      'K+': { mw: 39.098, charge: 1, hydrated_radius_pm: 331, deltaHf_kJ_mol: -252.38 },
+      'HCO3-': { mw: 61.017, charge: -1, hydrated_radius_pm: 364, deltaHf_kJ_mol: -691.99 },
+      'CO3_2-': { mw: 60.009, charge: -2, hydrated_radius_pm: 394, deltaHf_kJ_mol: -677.14 }
+    },
+    description: 'Verified leachate ion suite: NH4+, Na+, Cl-, Ca2+, Mg2+, K+, HCO3-, CO3^2-'
+  },
+  'methane': {    // Landfill gas
+    Tc: 33.14, Pc: 12.99, omega: -0.219,
+    shomate: {A: 27.22, B: 0.0, C: 0.0, D: 0.0, E: 0.0, temp_range: {low: 10, high: 1500, unit: 'K'}},
+    mw: 16.04, nist_ref: 'NIST: Methane properties',
+    solid_waste: true, landfill_gas: true,
+    energy_density_lHV: 35.9 // MJ/m3
+  }
+};
+
+// Export environmental components
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { ENVIRONMENTAL_COMPONENTS };
+} else {
+  window.ENVIRONMENTAL_COMPONENTS = ENVIRONMENTAL_COMPONENTS;
+}
+
+/**
+ * Get environmental component data
+ * @param {string} name - Component name
+ * @returns {Object} Component data
+ */
+function getEnvironmentalComponent(name) {
+  const key = name.toLowerCase();
+  return ENVIRONMENTAL_COMPONENTS[key] || null;
+}
+
+/**
+ * Water hardness calculation (CaCO3 equivalent)
+ * @param {number} ca_mg_L - Calcium in mg/L
+ * @param {number} mg_mg_L - Magnesium in mg/L
+ * @returns {number} Hardness as CaCO3 in mg/L
+ */
+function calculateHardness(ca_mg_L, mg_mg_L) {
+  // CaCO3 eq: Ca contributes 1.0, Mg contributes 0.63
+  const ca_eq = ca_mg_L * 1.0;
+  const mg_eq = mg_mg_L * 0.63;
+  return ca_eq + mg_eq;
+}
+
+/ */
+/**
+ * Decimal reduction time (D-value) estimation for microorganisms
+ * @param {number} T - Temperature in °C
+ * @param {number} T_ref - Reference temperature in °C (typically 20°C)
+ * @param {number} z - Temperature coefficient in °C
+ * @returns {number} D-value in minutes at T_ref
+ */
+function calculateDValue(T, T_ref = 20, z = 10) {
+  // D_T = D_ref * 10**((T - T_ref) / z)
+  // Assuming D_ref at T_ref is 1 minute for estimation
+  const D_ref = 1; // minute at reference temperature
+  return D_ref * Math.pow(10, (T - T_ref) / z);
+}
+
+/**
+ */
+/**
+ * COD (Chemical Oxygen Demand) estimation from BOD
+ * @param {number} bod5 - BOD5 in mg O2/L
+ * @returns {number} COD in mg O2/L
+ */
+function calculateCODfromBOD(bod5) {
+  const cod_factor = 1.5; // Typical BOD5:COD ratio
+  return bod5 * cod_factor;
+}
+
+/**
+ */
+/**
+ * pH adjustment calculation
+ * @param {number} current_ph - Current pH
+ * @param {number} target_ph - Target pH
+ * @param {string} direction - 'up' or 'down'
+ * @param {number} alkalinity_mg_L_as_CaCO3 - Alkalinity in mg/L as CaCO3
+ * @returns {number} Chemical dose in mol/L
+ */
+function calculatePhDose(current_ph, target_ph, direction, alkalinity_mg_L_as_CaCO3) {
+  const pKsw = 6.35; // Seawater pK, use 6.1 for freshwater
+  const h_current = Math.pow(10, -current_ph);
+  const h_target = Math.pow(10, -target_ph);
+  const delta_h = h_target - h_current;
+
+  if (direction === 'up') {
+    // Base addition needed to neutralize acidity + consume alkalinity
+    const dose_mol_L = (delta_h + alkalinity_mg_L_as_CaCO3 / 50000) / 1; // simplifed
+    return Math.max(0, dose_mol_L);
+  } else {
+    // Acid addition needed
+    const dose_mol_L = -delta_h;
+    return Math.max(0, dose_mol_L);
+  }
+}
+
+/**
+ */
+/**
+ * Nitrogen removal efficiency estimate
+ * @param {number} initial_NH4 - Initial ammonium nitrogen in mg/L
+ * @param {number} final_NH4 - Final ammonium nitrogen in mg/L
+ * @param {number} initial_NO3 - Initial nitrate nitrogen in mg/L
+ * @param {number} final_NO3 - Final nitrate nitrogen in mg/L
+ * @returns {number} Removal percentage
+ */
+function calculateNitrogenRemoval(initial_NH4, final_NH4, initial_NO3, final_NO3) {
+  const total_initial = initial_NH4 + initial_NO3;
+  const total_final = final_NH4 + final_NO3;
+  if (total_initial <= 0) return 100;
+  return ((total_initial - total_final) / total_initial) * 100;
+}
+
+/**
+ */
+/**
+ * Sludge Volume Index (SVI) estimation
+ * @param {number} MLSS - Mixed Liquor Suspended Solids in mg/L
+ * @param {number} settling_ml - Settled volume in mL after 30 min
+ * @returns {number} SVI in mL/g
+ */
+function calculateSVI(MLSS, settling_ml) {
+  if (MLSS <= 0 || settling_ml <= 0) return 0;
+  return (settling_ml / MLSS) * 1000; // mL/g
+}
+
+/**
+ */
+/**
+ * Dissolved oxygen saturation in water
+ * @param {number} temperature_C - Water temperature in °C
+ * @param {number} pressure_bar - Atmospheric pressure in bar (default 1.0)
+ * @returns {number} DO saturation in mg/L
+ */
+function calculateDOSaturation(temperature_C, pressure_bar = 1.01325) {
+  // APHA Standard Methods / Benson-Krause (1984) freshwater DO saturation (mg/L)
+  // Valid 0-40 C: 0 C -> 14.62 mg/L, 20 C -> 9.09 mg/L, 25 C -> 8.26 mg/L at 1 atm
+  const T_K = temperature_C + 273.15;
+  const pressure_atm = pressure_bar / 1.01325;
+  const lnDO =
+    -139.34411 +
+    (1.575701e5 / T_K) -
+    (6.642308e7 / (T_K ** 2)) +
+    (1.243800e10 / (T_K ** 3)) -
+    (8.621949e11 / (T_K ** 4));
+  const do_1atm = Math.exp(lnDO);
+  // Water vapor pressure correction (atm)
+  const lnPv =
+    11.8571 - (3840.70 / T_K) - (216961 / (T_K ** 2));
+  const Pv_atm = Math.exp(lnPv);
+  const pFactor = Math.max(0, (pressure_atm - Pv_atm) / Math.max(1 - Pv_atm, 1e-9));
+  return Math.round(do_1atm * pFactor * 100) / 100;
+}
+
+// Export utilities
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { 
+    ENVIRONMENTAL_COMPONENTS, 
+    getEnvironmentalComponent, 
+    calculateHardness, 
+    calculateDValue, 
+    calculateCODfromBOD, 
+    calculatePhDose, 
+    calculateNitrogenRemoval, 
+    calculateSVI, 
+    calculateDOSaturation 
+  };
+} else {
+  window.getEnvironmentalComponent = getEnvironmentalComponent;
+  window.calculateHardness = calculateHardness;
+  window.calculateDValue = calculateDValue;
+  window.calculateCODfromBOD = calculateCODfromBOD;
+  window.calculatePhDose = calculatePhDose;
+  window.calculateNitrogenRemoval = calculateNitrogenRemoval;
+  window.calculateSVI = calculateSVI;
+  window.calculateDOSaturation = calculateDOSaturation;
+}
+
+// Quick test
+if (typeof module !== 'undefined' && module.exports) {
+  console.log('Environmental module loaded');
+  console.log('Components:', Object.keys(ENVIRONMENTAL_COMPONENTS).length);
+  console.log('Hardness (Ca 80mg/L, Mg 20mg/L):', calculateHardness(80, 20), 'mg/L as CaCO3');
+  console.log('D-value (80°C, z=10):', calculateDValue(80).toFixed(2), 'min');
+  console.log('COD from BOD 100mg/L:', calculateCODfromBOD(100), 'mg/L');
+  console.log('SVI (MLSS 3000mg/L, settle 300mL):', calculateSVI(3000, 300).toFixed(1), 'mL/g');
+  console.log('DO saturation (20°C):', calculateDOSaturation(20), 'mg/L');
+} else {
+  console.log('Browser mode: Environmental available via window.ENVIRONMENTAL_COMPONENTS');
+}

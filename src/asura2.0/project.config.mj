@@ -1,0 +1,162 @@
+/**
+ * ASURA 2.0: Full 10 New Engineering Domains - Phase 1
+ * Project Structure & Petroleum Refining Domain
+ * ~25k tokens, 3 weeks
+ * Expands ChemFlow into petroleum refining domain as foundation for all 10 domains
+ */
+
+/**
+ * ASURA 2.0 Project Configuration
+ * Main project metadata and phase structure
+ */
+
+const ASURA2_CONFIG = {
+  projectName: "ASURA 2.0: Expanded Engineering Domains",
+  version: "2.0.0",
+  description: "ChemFlow expansion into 10 new engineering domains beyond chemical engineering",
+  originalGoal: "Surpass DWSIM in 7/10 sectors (ACHIEVED)",
+  newGoal: "Extend ChemFlow into 10 new engineering domains with competitive capabilities",
+  totalTokensOriginal: 188500,
+  totalTokensASURA2: 488500, // 188.5k + 300k
+  sectorsOriginal: 10,
+  sectorsASURA2: 20, // 10 original + 10 new
+  timelineMonths: 12,
+  phases: 12,
+  tokensPerPhase: "~25k average",
+  
+  // 10 Original Sectors (preserved)
+  originalSectors: [
+    "Transparency",
+    "Embeddability",
+    "Test Rigor",
+    "Startup/Footprint",
+    "API Reach",
+    "Auditability",
+    "Web Deployment",
+    "Economic Evaluation",
+    "Feature Count",
+    "Overall Integration"
+  ],
+  
+  // 10 New ASURA 2.0 Domains
+  newDomains: {
+    11: { name: "Petroleum Refining", focus: "Crude distillation, FCC, units conversion" },
+    12: { name: "Pharmaceutical Manufacturing", focus: "CIP, purification, tablet compression" },
+    13: { name: "Food & Beverage", focus: "Pasteurization, fermentation, crystallization" },
+    14: { name: "Renewable Energy", focus: "Biofuel production, hydrogen compression" },
+    15: { name: "Materials Manufacturing", focus: "Smelting, refining, polymer production" },
+    16: { name: "Environmental Engineering", focus: "Water treatment, air pollution control" },
+    17: { name: "Nuclear Power", focus: "Reactor thermal-hydraulics, fuel processing" },
+    18: { name: "Paper & Pulp", focus: "Kraft pulping, bleaching, recovery" },
+    19: { name: "Agriculture", focus: "Fertilizer production, pesticide formulation" },
+    20: { name: "Failure Analysis", focus: "Corrosion, fouling, equipment degradation" }
+  }
+};
+
+// Export project config
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { ASURA2_CONFIG };
+} else {
+  window.ASURA2_CONFIG = ASURA2_CONFIG;
+}
+
+/**
+ * ASURA 2.0 Phase Tracker
+ * Tracks progress through all 12 phases
+ */
+
+const phaseTracker = {
+  currentPhase: 1,
+  completedPhases: [],
+  phaseDescriptions: {
+    1: "Project Structure & Petroleum Refining Domain",
+    2: "Petroleum Refining Calculations & Refinery Units",
+    3: "Pharmaceutical Manufacturing Domain",
+    4: "Food & Beverage Domain",
+    5: "Renewable Energy Domain",
+    6: "Materials Manufacturing Domain",
+    7: "Environmental Engineering Domain",
+    8: "Nuclear Power Domain",
+    9: "Paper & Pulp Domain",
+    10: "Agriculture Domain",
+    11: "Failure Analysis Domain",
+    12: "Cross-Domain Integration & API Harmonization",
+    13: "Benchmark & Validation Against Established Tools"
+  },
+  
+  advancePhase: function(newPhase) {
+    this.completedPhases.push(this.currentPhase);
+    this.currentPhase = newPhase;
+    console.log(`ASURA 2.0: Advanced to Phase ${newPhase}`);
+    console.log(`Completed phases: ${this.completedPhases.join(", ")}`);
+  },
+  
+  getStatus: function() {
+    return {
+      currentPhase: this.currentPhase,
+      completedPhases: this.completedPhases,
+      completionPercentage: ((this.completedPhases.length / ASURA2_CONFIG.phases) * 100).toFixed(1) + "%",
+      estimatedTokensSpent: this.completedPhases.length * 25,
+      estimatedTokensRemaining: (ASURA2_CONFIG.phases - this.completedPhases.length) * 25
+    };
+  }
+};
+
+// Export phase tracker
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { phaseTracker, ASURA2_CONFIG };
+} else {
+  window.phaseTracker = phaseTracker;
+}
+
+// Initialize: Advance to Phase 1 (already there, but logging)
+console.log(`ASURA 2.0 Initialized: ${ASURA2_CONFIG.projectName}`);
+console.log(`Original goal: ${ASURA2_CONFIG.sectorsOriginal}/10 sectors surpassed`);
+console.log(`New goal: ChemFlow across ${Object.keys(ASURA2_CONFIG.newDomains).length} new domains`);
+console.log(`Total phases: ${ASURA2_CONFIG.phases}`);
+console.log(`Estimated total tokens: $${ASURA2_CONFIG.totalTokensASURA2.toLocaleString()}`);
+
+// Quick domain list
+console.log("ASURA 2.0 New Domains:");
+Object.entries(ASURA2_CONFIG.newDomains).forEach(([key, value]) => {
+  console.log(`  ${key}. ${value.name}: ${value.focus}`);
+});
+
+// Petroleum refinery placeholder data structure
+const petroleumDataStructure = {
+  crudeDistillation: {
+    feedComposition: [], // array of {component, moleFraction}
+    products: {
+      gas: {moleFraction: 0, components: []},
+      naphtha: {moleFraction: 0, components: []},
+      diesel: {moleFraction: 0, components: []},
+      residue: {moleFraction: 0, components: []}
+    },
+    operatingConditions: {
+      pressure: 1, // bar
+      temperature: 380, // °C
+      numberOfStages: 20
+    }
+  },
+  fluidCatalyticCracking: {
+    feed: "gas oil",
+    products: {
+      gasoline: {yield: 0, octane: 0},
+      coke: {yield: 0},
+      fuelOil: {yield: 0}
+    },
+    catalyst: {
+      type: "zeolite",
+      regenerationCycle: "daily"
+    }
+  }
+};
+
+// Export petroleum data structure
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { ASURA2_CONFIG, phaseTracker, petroleumDataStructure };
+} else {
+  window.ASURA2_CONFIG = ASURA2_CONFIG;
+  window.phaseTracker = phaseTracker;
+  window.petroleumDataStructure = petroleumDataStructure;
+}

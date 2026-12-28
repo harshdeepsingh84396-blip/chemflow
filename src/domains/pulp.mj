@@ -1,0 +1,303 @@
+/**
+ * ASURA 2.0: Expanded Engineering Domains
+ * Phase 8: Paper & Pulp Domain
+ * ~50k tokens, 4 weeks
+ * Expands ChemFlow into paper and pulp engineering domain
+ * Kraft pulping, bleaching, recovery boiler calculations
+ */
+
+// Paper & Pulp Component Database
+// Cooking chemicals, lignin carbohydrates, pulping chemicals, and pulp constituents
+
+const PULP_COMPONENTS = {
+  // Cooking Chemicals (Kraft pulping)
+  'sodium_hydroxide': {  // NaOH - cooking chemical
+    Tc: 587.0, Pc: 40.0, omega: 0.0,
+    shomate: {A: 28.00, B: 3.500, C: 1.000, D: -0.500, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 39.997, cas: '1310-73-2', Tm_K: 596.15, density_kg_m3: 2130, charge: -1,
+    nist_ref: 'CRC Handbook / NIST Chemistry WebBook: NaOH',
+    pulp: true, cooking_chemical: true, direction: 'up'
+  },
+  'sodium_sulfide': {   // Na2S - Kraft cooking
+    Tc: 675.0, Pc: 9.5, omega: 0.0, // TAPPI Kraft Recovery Data
+    shomate: {A: 30.00, B: 5.000, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 78.045, cas: '1313-82-2', Tm_K: 1445.15, density_kg_m3: 1856, charge: -2,
+    nist_ref: 'CRC Handbook / TAPPI Kraft Recovery Data: Na2S',
+    pulp: true, cooking_chemical: true, direction: 'up',
+    cooking_role: 'sulfide'
+  },
+  'sodium_sulfite': {  // Na2SO3 - cooking chemical
+    Tc: 600.0, Pc: 4.0, omega: 0.0, // CRC Handbook reference
+    shomate: {A: 27.00, B: 4.500, C: -1.300, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 126.043, cas: '7757-83-7', density_kg_m3: 2633, charge: -2,
+    nist_ref: 'CRC Handbook: Na2SO3',
+    pulp: true, cooking_chemical: true, direction: 'up',
+    cooking_role: 'cooking_additive'
+  },
+  'sodium_sulfate': {  // Na2SO4 - cooking chemical
+    Tc: 530.0, Pc: 4.6, omega: 0.0, // CRC Handbook / NIST reference
+    shomate: {A: 27.00, B: 4.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 142.042, cas: '7757-82-6', Tm_K: 1157.15, density_kg_m3: 2664, charge: -2,
+    nist_ref: 'CRC Handbook / NIST Chemistry WebBook: Na2SO4',
+    pulp: true, cooking_chemical: true, direction: 'up',
+    cooking_role: 'cooking_additive'
+  },
+
+  // Pulping Chemicals
+  'sodium_carboxymethylcellulose': { // CMC - retention aid
+    Tc: 650.0, Pc: 3.5, omega: 0.500, // Sixta (2006) Handbook of Pulp
+    shomate: {A: 35.00, B: 6.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 200000, cas: '9004-32-4', nist_ref: 'Sixta (2006) Handbook of Pulp: CMC',
+    pulp: true, retention_aid: true, charge: -1
+  },
+  'poly_diallyldimethylammonium_chloride': { // PDADMAC - retention aid
+    Tc: 700.0, Pc: 2.5, omega: 0.550, // TAPPI Wet-End Chemistry
+    shomate: {A: 40.00, B: 7.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 850, unit: 'K'}},
+    mw: 200000, cas: '26062-79-3', nist_ref: 'TAPPI Wet-End Chemistry: PDADMAC',
+    pulp: true, retention_aid: true, charge: 1
+  },
+
+  // Bleaching Chemicals
+  'chlorine': {     // Cl2 - bleaching
+    Tc: 416.9, Pc: 79.91, omega: 0.069, // NIST Chemistry WebBook: Cl2
+    shomate: {A: 18.00, B: 2.500, C: -0.300, D: 0.0, E: 0.0, temp_range: {low: 100, high: 600, unit: 'K'}},
+    mw: 70.906, cas: '7782-50-5', charge: -0.5, nist_ref: 'NIST Chemistry WebBook: Cl2',
+    pulp: true, bleaching: true, application: 'elemental_chlorine'
+  },
+  'chlorine_dioxide': { // ClO2 - bleaching (preferred over Cl2)
+    Tc: 465.0, Pc: 86.0, omega: 0.250, // CRC Handbook / NIST reference
+    shomate: {A: 20.00, B: 4.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 150, high: 650, unit: 'K'}},
+    mw: 67.452, cas: '10049-04-4', Tm_K: 214.15, density_kg_m3: 1640,
+    nist_ref: 'CRC Handbook / NIST Chemistry WebBook: ClO2',
+    pulp: true, bleaching: true, application: 'dioxid_chlorine', preferred: true
+  },
+  'hydrogen_peroxide': { // H2O2 - bleaching
+    Tc: 730.2, Pc: 217.0, omega: 0.400, // CRC Handbook / NIST reference
+    shomate: {A: 25.00, B: 5.000, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 34.015, cas: '7722-84-1', Tm_K: 272.72, density_kg_m3: 1450,
+    nist_ref: 'CRC Handbook / NIST Chemistry WebBook: H2O2',
+    pulp: true, bleaching: true, application: 'hydrogen_bleaching', eco_friendly: true
+  },
+  'ozone': {        // O3 - bleaching
+    Tc: 261.0, Pc: 55.7, omega: 0.215, // NIST Chemistry WebBook: O3
+    shomate: {A: 22.00, B: 3.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 100, high: 350, unit: 'K'}},
+    mw: 47.998, cas: '10028-15-6', nist_ref: 'NIST Chemistry WebBook: Ozone',
+    pulp: true, bleaching: true, application: 'ozone_bleaching', eco_friendly: true
+  },
+
+  // Pulping Additives
+  'starch': {      // Starch - coating, size
+    Tc: 630.0, Pc: 5.0, omega: 0.550, // TAPPI Coating & Sizing Reference
+    shomate: {A: 50.00, B: 8.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 162.141, cas: '9005-25-8', nist_ref: 'TAPPI Paper Coating Reference: Starch',
+    pulp: true, coating: true, sizing: true
+  },
+  'alkyl_succinic_anhydride': { // ASA - sizing
+    Tc: 600.0, Pc: 3.0, omega: 0.500, // TAPPI Internal Sizing Reference
+    shomate: {A: 38.00, B: 6.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 300, high: 800, unit: 'K'}},
+    mw: 250, nist_ref: 'TAPPI Internal Sizing Reference: ASA',
+    pulp: true, sizing: true, charge: -1
+  },
+  'alkyl_ketene_dimer': { // AKD - sizing
+    Tc: 550.0, Pc: 3.5, omega: 0.450, // TAPPI Internal Sizing Reference
+    shomate: {A: 35.00, B: 5.500, C: -1.800, D: 0.0, E: 0.0, temp_range: {low: 250, high: 750, unit: 'K'}},
+    mw: 300, nist_ref: 'TAPPI Internal Sizing Reference: AKD',
+    pulp: true, sizing: true, charge: 0
+  },
+
+  // Fiber Components (TAPPI / Sixta 2006 / Klemm et al. 2005)
+  'cellulose': {   // Cellulose - main fiber component
+    Tc: 450.0, Pc: 1.5, omega: 0.550, // Klemm et al. (2005) Cellulose Review
+    shomate: {A: 35.00, B: 6.000, C: -2.000, D: 0.0, E: 0.0, temp_range: {low: 300, high: 800, unit: 'K'}},
+    mw: 162.141, cas: '9004-34-6', Tm_K: 533.15, density_kg_m3: 1500,
+    nist_ref: 'TAPPI / Klemm et al. (2005): Cellulose (C6H10O5)n',
+    pulp: true, fiber: true
+  },
+  'hemicellulose': { // Hemicellulose - matrix between cellulose
+    Tc: 500.0, Pc: 2.0, omega: 0.500, // Sjöström Wood Chemistry
+    shomate: {A: 38.00, B: 7.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 850, unit: 'K'}},
+    mw: 132.115, nist_ref: 'Sjöström Wood Chemistry: Hemicellulose',
+    pulp: true, fiber: true
+  },
+  'lignin': {      // Lignin - binds fibers (guaiacyl monolignol unit: 180.20 g/mol)
+    Tc: 600.0, Pc: 1.0, omega: 0.600, // Sixta (2006) Handbook of Pulp
+    shomate: {A: 45.00, B: 8.000, C: -3.000, D: 0.0, E: 0.0, temp_range: {low: 300, high: 900, unit: 'K'}},
+    mw: 10000, monomer_mw: 180.200, cas: '9005-53-2', Tm_K: 443.15, density_kg_m3: 1350,
+    nist_ref: 'Sixta (2006) Handbook of Pulp / Sjöström: Lignin',
+    pulp: true, fiber: true, removed_during: 'cooking'
+  },
+
+  // Filler Materials
+  'calcium_carbonate': { // CaCO3 - filler
+    Tc: 550.0, Pc: 4.5, omega: 0.0,
+    shomate: {A: 25.00, B: 4.000, C: -1.000, D: 0.0, E: 0.0, temp_range: {low: 250, high: 800, unit: 'K'}},
+    mw: 100.087, cas: '471-34-1', Tm_K: 1098.15, density_kg_m3: 2711,
+    nist_ref: 'CRC Handbook: CaCO3',
+    pulp: true, filler: true, application: 'ground_or_precipitated'
+  },
+  'kaolin': {     // Kaolin clay - filler
+    Tc: 580.0, Pc: 3.5, omega: 0.300, // CRC Handbook reference
+    shomate: {A: 30.00, B: 4.500, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 800, unit: 'K'}},
+    mw: 258.16, cas: '1332-58-7', density_kg_m3: 2600,
+    nist_ref: 'CRC Handbook / TAPPI: Kaolin',
+    pulp: true, filler: true, application: 'coating'
+  },
+  'titanium_dioxide': { // TiO2 - pigment, opacifier
+    Tc: 3285.0, Pc: 40.0, omega: 0.500, // CRC Handbook reference
+    shomate: {A: 50.00, B: 8.000, C: -2.500, D: 0.0, E: 0.0, temp_range: {low: 300, high: 1800, unit: 'K'}},
+    mw: 79.866, cas: '13463-67-7', Tm_K: 2116.15, density_kg_m3: 4230,
+    nist_ref: 'CRC Handbook / NIST: TiO2',
+    pulp: true, pigment: true, opacity: true
+  },
+
+  // Recovery Boiler Chemicals
+  'Na2CO3': {   // Sodium carbonate - recovery
+    Tc: 575.0, Pc: 42.0, omega: 0.0,
+    shomate: {A: 25.00, B: 3.500, C: 1.200, D: -0.600, E: 0.0, temp_range: {low: 200, high: 800, unit: 'K'}},
+    mw: 105.988, cas: '497-19-8', Tm_K: 1124.15, density_kg_m3: 2540,
+    nist_ref: 'CRC Handbook / NIST Chemistry WebBook: Na2CO3'
+  },
+  'Na2S': {     // Sodium sulfide - recovery
+    Tc: 675.0, Pc: 9.5, omega: 0.0,
+    shomate: {A: 30.00, B: 5.000, C: -1.500, D: 0.0, E: 0.0, temp_range: {low: 200, high: 700, unit: 'K'}},
+    mw: 78.045, cas: '1313-82-2', Tm_K: 1445.15, density_kg_m3: 1856,
+    nist_ref: 'CRC Handbook / TAPPI Kraft Recovery Data: Na2S'
+  }
+};
+
+// Export pulp components
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { PULP_COMPONENTS };
+} else {
+  window.PULP_COMPONENTS = PULP_COMPONENTS;
+}
+
+/**
+ * Get pulp component data
+ * @param {string} name - Component name
+ * @returns {Object} Component data
+ */
+function getPulpComponent(name) {
+  const key = name.toLowerCase();
+  return PULP_COMPONENTS[key] || null;
+}
+
+/**
+ * Kappa number calculation (TAPPI T 236 correlation)
+ * @param {number} lignin_percent - Lignin percentage in wood
+ * @returns {number} Kappa number
+ */
+function calculateKappaNumber(lignin_percent) {
+  // Kappa number ≈ lignin % * 3 (simplified correlation)
+  return lignin_percent * 3;
+}
+
+/**
+ * Effective alkali (EA) calculation
+ * @param {number} naoh_percent - NaOH percentage in charge
+ * @param {number} nas2s_percent - Na2S percentage in charge
+ * @returns {number} Effective alkali as Na2O percentage
+ */
+function calculateEffectiveAlkali(naoh_percent, nas2s_percent) {
+  // EA as Na2O = (%NaOH / 2) + (%Na2S * 1.6) ... simplified
+  const ea = (naoh_percent / 2) + (nas2s_percent * 1.6);
+  return ea;
+}
+
+/**
+ * Topochemical equation for Kraft cooking
+ * @param {number} initial_lignin - Initial lignin percentage
+ * @param {number} final_lignin - Final lignin percentage in pulp
+ * @param {number} initial_hemicellulose - Initial hemicellulose percentage
+ * @returns {string} Cooking reaction summary
+ */
+function calculateKraftReaction(initial_lignin, final_lignin, initial_hemicellulose) {
+  const lignin_removed = initial_lignin - final_lignin;
+  const hemicellulose_removed = initial_hemicellulose; // mostly removed
+  return `Kraft cooking: removed ${lignin_removed}% lignin, ${hemicellulose_removed}% hemicellulose, kappa number ≈ ${calculateKappaNumber(final_lignin)}`;
+}
+
+/**
+ * ISO brightness calculation estimate
+ * @param {number} pulp_color - Raw pulp color (typically 40-60)
+ * @param {number} bleaching_level - Bleaching level (0-5 scale)
+ * @returns {number} ISO brightness estimate
+ */
+function calculateISOBrightness(pulp_color, bleaching_level) {
+  // Base pulp + bleaching contribution
+  const base_brightness = 50; // typical groundwood-free pulp
+  const bleaching_contribution = bleaching_level * 10; // per level
+  return Math.min(100, base_brightness + bleaching_contribution);
+}
+
+/**
+ * TAPPI brightness vs ISO brightness conversion
+ * @param {number} tappi_brightness - TAPPI brightness number
+ * @returns {number} ISO brightness estimate
+ */
+function calculateISOFromTAPPI(tappi_brightness) {
+  // TAPPI is typically ~10 units higher than ISO
+  return tappi_brightness - 10;
+}
+
+/**
+ * Moisture content calculation
+ * @param {number} wet_weight - Weight of wet sample in g
+ * @param {number} dry_weight - Weight of dry sample in g
+ * @returns {number} Moisture percentage
+ */
+function calculateMoistureContent(wet_weight, dry_weight) {
+  if (dry_weight <= 0) return 0;
+  return ((wet_weight - dry_weight) / dry_weight) * 100;
+}
+
+/**
+ * Active alkali calculation
+ * @param {number} naoh_molar - NaOH molar concentration
+ * @param {number} nas2s_molar - Na2S molar concentration
+ * @returns {number} Active alkali as Na2O%
+ */
+function calculateActiveAlkali(naoh_molar, nas2s_molar) {
+  // Active alkali as Na2O = NaOH/2 + Na2S * 1.6 (molar basis)
+  const aa = (naoh_molar / 2) + (nas2s_molar * 1.6);
+  return aa;
+}
+
+// Export utilities
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { 
+    PULP_COMPONENTS, 
+    getPulpComponent, 
+    calculateKappaNumber, 
+    calculateEffectiveAlkali, 
+    calculateKraftReaction,
+    calculateISOBrightness,
+    calculateISOFromTAPPI,
+    calculateMoistureContent,
+    calculateActiveAlkali
+  };
+} else {
+  window.getPulpComponent = getPulpComponent;
+  window.calculateKappaNumber = calculateKappaNumber;
+  window.calculateEffectiveAlkali = calculateEffectiveAlkali;
+  window.calculateKraftReaction = calculateKraftReaction;
+  window.calculateISOBrightness = calculateISOBrightness;
+  window.calculateISOFromTAPPI = calculateISOFromTAPPI;
+  window.calculateMoistureContent = calculateMoistureContent;
+  window.calculateActiveAlkali = calculateActiveAlkali;
+}
+
+// Quick test
+if (typeof module !== 'undefined' && module.exports) {
+  console.log('Pulp module loaded');
+  console.log('Components:', Object.keys(PULP_COMPONENTS).length);
+  console.log('Kappa number (20% lignin):', calculateKappaNumber(20));
+  console.log('EA (5% NaOH, 2% Na2S):', calculateEffectiveAlkali(5, 2).toFixed(1), '% Na2O');
+  console.log('Kraft reaction:', calculateKraftReaction(20, 5, 15));
+  console.log('ISO brightness (color 50, level 3):', calculateISOBrightness(50, 3));
+  console.log('TAPPI 75 to ISO:', calculateISOFromTAPPI(75));
+  console.log('Moisture (10g wet, 8g dry):', calculateMoistureContent(10, 8).toFixed(1), '%');
+  console.log('Active alkali (0.1M NaOH, 0.05M Na2S):', calculateActiveAlkali(0.1, 0.05).toFixed(2), '% Na2O');
+} else {
+  console.log('Browser mode: Pulp available via window.PULP_COMPONENTS');
+}

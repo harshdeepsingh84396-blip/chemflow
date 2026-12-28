@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChemFlow Studio — Overview</title>
+  <link rel="stylesheet" href="/theme.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--cf-bg);
+      color: var(--cf-text);
+      font-family: var(--cf-font);
+      min-height: 100vh;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0s !important;
+        transition-duration: 0s !important;
+      }
+    }
+
+    /* Hero header: single clear summary + single primary action + Refresh */
+    .ov-hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, rgba(17, 25, 43, 0.96), rgba(13, 19, 34, 0.96));
+      border: 1px solid var(--cf-border);
+      border-radius: var(--cf-radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--cf-shadow);
+    }
+    .ov-hero-copy { max-width: 720px; }
+    .ov-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cf-teal);
+      margin-bottom: 6px;
+    }
+    .hero-title {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 720;
+      letter-spacing: -0.02em;
+      color: var(--cf-text);
+    }
+    .hero-sub {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--cf-text-secondary);
+    }
+    .ov-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    /* Section headers */
+    .ov-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .ov-section-head h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 650;
+      color: var(--cf-text);
+      letter-spacing: -0.01em;
+    }
+    .ov-section-head span {
+      font-size: 12px;
+      color: var(--cf-muted);
+    }
+
+    /* KPI ribbon */
+    .kpi-ribbon {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1100px) { .kpi-ribbon { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .kpi-card {
+      background: linear-gradient(180deg, rgba(22, 32, 56, 0.88), rgba(14, 21, 38, 0.96));
+      border: 1px solid var(--cf-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, var(--cf-shadow);
+    }
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--kpi-color, var(--cf-accent)), transparent 85%);
+      opacity: 0.8;
+    }
+    .kpi-card .label {
+      font-size: 10.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cf-muted);
+    }
+    .kpi-card .value {
+      font-size: 21px;
+      font-weight: 720;
+      margin-top: 6px;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      color: var(--cf-text);
+    }
+    .kpi-card .hint {
+      font-size: 11px;
+      color: var(--cf-text-secondary);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Live insight charts */
+    .ov-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .ov-grid { grid-template-columns: 1fr; } }
+
+    .chart-wrapper {
+      background: var(--cf-surface);
+      border: 1px solid var(--cf-border);
+      border-radius: var(--cf-radius-lg);
+      padding: 16px 18px;
+      min-width: 0;
+      box-shadow: var(--cf-shadow);
+    }
+    .chart-wrapper.full { grid-column: 1 / -1; }
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .chart-wrapper h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--cf-text);
+    }
+    .chart-sub {
+      font-size: 11.5px;
+      color: var(--cf-muted);
+      font-family: var(--cf-mono);
+    }
+    .chart-wrapper svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .chart-meta {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--cf-text-secondary);
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--cf-text-secondary);
+      margin-top: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .legend i {
+      display: inline-block;
+      width: 10px;
+      height: 3px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: 2px;
+    }
+
+    .bar-list { display: grid; gap: 7px; margin-top: 6px; }
+    .bar-cell {
+      display: grid;
+      grid-template-columns: 120px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--cf-text-secondary);
+    }
+    .bar-track {
+      height: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cf-accent), var(--cf-teal));
+      border-radius: 999px;
+    }
+
+    /* Capability cards (clean, compact, interactive expandable details without repetitive buttons) */
+    .caps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1150px) { .caps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .caps-grid { grid-template-columns: 1fr; } }
+
+    .cap-card {
+      background: var(--cf-surface);
+      border: 1px solid var(--cf-border);
+      border-left: 3px solid var(--cap-color, var(--cf-accent));
+      border-radius: var(--cf-radius);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--cf-shadow);
+    }
+    .cap-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .cap-card h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--cf-text);
+      line-height: 1.3;
+    }
+    .cap-card .desc {
+      font-size: 11.5px;
+      color: var(--cf-text-secondary);
+      line-height: 1.5;
+      margin: 0;
+    }
+    .cap-card .meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      margin-top: auto;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 11.5px;
+      color: var(--cf-muted);
+    }
+    .cap-card .metric-val {
+      color: var(--cf-accent);
+      font-family: var(--cf-mono);
+      font-weight: 600;
+    }
+    .status-chip {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .status-chip.live { color: var(--cf-good); background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.3); }
+    .status-chip.enhanced { color: var(--cf-accent); background: var(--cf-accent-dim); border-color: rgba(56, 189, 248, 0.25); }
+    .status-chip.beta { color: var(--cf-warn); background: rgba(251, 191, 36, 0.1); border-color: rgba(251, 191, 36, 0.3); }
+
+    .cap-details {
+      font-size: 11px;
+      color: var(--cf-text-secondary);
+      margin-top: 2px;
+    }
+    .cap-details summary {
+      cursor: pointer;
+      color: var(--cf-muted);
+      font-size: 11px;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .cap-details summary:hover { color: var(--cf-accent); }
+    .cap-details ul {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      line-height: 1.5;
+    }
+
+    /* Engineering coverage matrix */
+    .parity-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1100px) { .parity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .parity-grid { grid-template-columns: 1fr; } }
+
+    .parity-card {
+      background: var(--cf-surface);
+      border: 1px solid var(--cf-border);
+      border-radius: var(--cf-radius);
+      padding: 14px 16px;
+    }
+    .parity-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .parity-card .category {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cf-text-secondary);
+    }
+    .parity-card .chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .parity-card .chip.ahead { color: var(--cf-good); background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.25); }
+    .parity-card .chip.parity { color: var(--cf-accent); background: var(--cf-accent-dim); border: 1px solid rgba(56, 189, 248, 0.25); }
+    .parity-card .chip.partial { color: var(--cf-warn); background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.25); }
+    .parity-card .chip.roadmap { color: var(--cf-teal); background: var(--cf-teal-dim); border: 1px solid rgba(45, 212, 191, 0.25); }
+    .parity-card ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 11.5px;
+      color: var(--cf-text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Deep-dive tabs */
+    .tabs-card {
+      background: var(--cf-surface);
+      border: 1px solid var(--cf-border);
+      border-radius: var(--cf-radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--cf-shadow);
+    }
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--cf-border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 550;
+      font-family: var(--cf-font);
+      color: var(--cf-text-secondary);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--cf-text); background: rgba(148, 163, 184, 0.08); }
+    .tab-btn.active {
+      color: var(--cf-accent);
+      background: var(--cf-accent-dim);
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .suite-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .suite-stat {
+      background: var(--cf-bg-elevated);
+      border: 1px solid var(--cf-border);
+      border-radius: var(--cf-radius-sm);
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--cf-text-secondary);
+    }
+    .suite-stat strong {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cf-muted);
+      margin-bottom: 4px;
+    }
+    .suite-stat span {
+      color: var(--cf-text);
+      font-family: var(--cf-mono);
+      font-size: 12.5px;
+    }
+
+    /* Advanced tools */
+    .adv-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 900px) { .adv-grid { grid-template-columns: 1fr; } }
+    .adv-field {
+      display: grid;
+      gap: 5px;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      color: var(--cf-text-secondary);
+    }
+    .adv-field select,
+    .adv-field input,
+    .adv-field textarea {
+      width: 100%;
+      background: var(--cf-bg-elevated);
+      color: var(--cf-text);
+      border: 1px solid var(--cf-border-strong);
+      border-radius: var(--cf-radius-sm);
+      padding: 7px 9px;
+      font-family: var(--cf-mono);
+      font-size: 11.5px;
+    }
+    .adv-field textarea { min-height: 76px; resize: vertical; }
+    .adv-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .adv-status { margin-top: 10px; font-size: 11.5px; color: var(--cf-muted); min-height: 16px; }
+    .adv-status.ok { color: var(--cf-good); }
+    .adv-status.err { color: var(--cf-bad); }
+    .adv-result {
+      margin: 10px 0 0;
+      max-height: 240px;
+      overflow: auto;
+      background: var(--cf-bg-elevated);
+      border: 1px solid var(--cf-border);
+      border-radius: var(--cf-radius-sm);
+      padding: 10px;
+      font-family: var(--cf-mono);
+      font-size: 11px;
+      color: var(--cf-text-secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .adv-result:empty { display: none; }
+    .pf-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .pf-stat {
+      background: var(--cf-bg-elevated);
+      border: 1px solid var(--cf-border);
+      border-radius: var(--cf-radius-sm);
+      padding: 8px 10px;
+      font-size: 11px;
+      color: var(--cf-text-secondary);
+    }
+    .pf-stat strong { display: block; color: var(--cf-text); font-size: 13px; margin-top: 2px; }
+    .adv-note { font-size: 10.5px; color: var(--cf-muted); margin-top: 8px; line-height: 1.45; }
+
+    .empty-state, .chart-error {
+      color: var(--cf-text-secondary);
+      text-align: center;
+      padding: 24px 16px;
+      font-size: 12px;
+    }
+    .chart-error .retry {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 11px;
+      background: var(--cf-surface-2);
+      border: 1px solid var(--cf-border);
+      border-radius: var(--cf-radius-sm);
+      color: var(--cf-text);
+      text-decoration: none;
+      font-size: 11px;
+    }
+
+    footer {
+      color: var(--cf-muted);
+      font-size: 11.5px;
+      text-align: center;
+      padding: 18px 24px 28px;
+      border-top: 1px solid var(--cf-border);
+      margin-top: 12px;
+    }
+    footer a { color: var(--cf-text-secondary); text-decoration: none; }
+    footer a:hover { color: var(--cf-accent); }
+
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--cf-bg);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      color: var(--cf-text-secondary);
+      font-size: 13px;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    #loading-overlay.hidden { opacity: 0; visibility: hidden; }
+    #loading-overlay .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--cf-surface-2);
+      border-top-color: var(--cf-accent);
+      border-radius: 999px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 780px) {
+      .cf-nav-links { display: flex; }
+      .cf-nav-right .cf-status-dot#apiVersion { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <span>Loading live plant &amp; simulation telemetry…</span>
+  </div>
+
+  <nav class="cf-nav">
+    <a class="cf-brand" href="/workbench.html">
+      <span class="cf-brand-mark">C</span>ChemFlow Studio
+      <span class="cf-brand-badge">ASURA 2.0</span>
+    </a>
+    <div class="cf-nav-links">
+      <a class="cf-nav-link" href="/workbench.html">Workbench</a>
+      <a class="cf-nav-link" href="/index.html">Analytics</a>
+      <a class="cf-nav-link" href="/flowsheet_editor.html">Flowsheet Editor</a>
+      <a class="cf-nav-link" href="/viewer3d.html">3D Viewer</a>
+      <a class="cf-nav-link active" href="/dashboard.html">Overview</a>
+    </div>
+    <div class="cf-nav-right">
+      <span class="cf-status-dot" id="liveStatus">connecting…</span>
+      <span class="cf-status-dot" id="apiVersion" style="display:none;"></span>
+    </div>
+  </nav>
+
+  <main class="cf-page">
+    <header class="ov-hero" id="hero">
+      <div class="ov-hero-copy">
+        <div class="ov-eyebrow">Reference Plant &amp; Engine Summary</div>
+        <h1 class="hero-title">Plant &amp; Simulation Overview</h1>
+        <p class="hero-sub" id="heroSub">
+          Live snapshot of the reference 8-unit plant, 183-species thermodynamic databank, 10 ASURA 2.0 engineering domains, and self-test benchmarks. Use the top bar to switch between Workbench, Analytics, Flowsheet Editor, and 3D Viewer.
+        </p>
+      </div>
+      <div class="ov-actions" id="primaryCTAs">
+        <a href="/workbench.html" class="cf-btn primary">Launch Workbench</a>
+        <button class="cf-btn" id="refreshBtn" type="button">Refresh Live Data</button>
+      </div>
+    </header>
+
+    <section aria-label="Key live metrics">
+      <div class="kpi-ribbon" id="kpiRibbon"></div>
+    </section>
+
+    <section aria-label="Live simulation plots">
+      <div class="ov-section-head">
+        <h2>Live Simulation Telemetry</h2>
+        <span id="telemetryHint">Computed directly by the local Node simulation engine</span>
+      </div>
+      <div class="ov-grid" id="insightCharts">
+        <div class="chart-wrapper pareto-wrapper"></div>
+        <div class="chart-wrapper tci-wrapper"></div>
+        <div class="chart-wrapper step-wrapper"></div>
+        <div class="chart-wrapper pressure-wrapper"></div>
+        <div class="chart-wrapper full benchmarks-wrapper"></div>
+      </div>
+    </section>
+
+    <section aria-label="Engine modules">
+      <div class="ov-section-head">
+        <h2>Installed Engine Modules</h2>
+        <span>Expand any module card for verified endpoints and capabilities</span>
+      </div>
+      <div class="caps-grid" id="capsGrid"></div>
+    </section>
+
+    <section aria-label="Suite coverage">
+      <div class="ov-section-head">
+        <h2>Simulation Scope &amp; Known Boundaries</h2>
+        <span>What is solved rigorously today vs. active roadmap items</span>
+      </div>
+      <div class="parity-grid" id="parityGrid"></div>
+    </section>
+
+    <section aria-label="Subsystem inspector">
+      <div class="tabs-card" id="deepDiveTabs">
+        <div class="ov-section-head" style="margin-bottom:8px;">
+          <h2>Subsystem Live Inspector</h2>
+          <span>Inspect current reference plant outputs by discipline</span>
+        </div>
+        <div class="tab-bar" role="tablist"></div>
+        <div class="tab-pane active" data-pane="economics"></div>
+        <div class="tab-pane" data-pane="dynamics"></div>
+        <div class="tab-pane" data-pane="thermo"></div>
+        <div class="tab-pane" data-pane="compliance"></div>
+      </div>
+    </section>
+
+    <section id="advancedTools" aria-label="Interactive engine tools">
+      <div class="ov-section-head">
+        <h2>Direct Engine Runners &amp; Interop Exports</h2>
+        <span>Run standalone thermodynamic models, export flowsheets, or integrate pressure-flow transients</span>
+      </div>
+      <div class="adv-grid">
+        <div class="cf-card" id="advancedThermoPanel">
+          <h2>Advanced Thermodynamics</h2>
+          <p class="cf-desc">Run PC-SAFT, DAK/AGA8, GERG-style, electrolyte, SLE, hydrate, or IAPWS-95 models and inspect the JSON output.</p>
+          <div class="adv-field">
+            <label for="advThermoModel">Model</label>
+            <select id="advThermoModel"><option value="overview">overview (loading…)</option></select>
+          </div>
+          <div class="adv-field">
+            <label for="advThermoPayload">JSON payload (optional — POST when non-empty, GET when empty)</label>
+            <textarea id="advThermoPayload" placeholder='{"T_K":350,"P_Pa":101325,"composition":{"methane":0.9,"ethane":0.1}}'></textarea>
+          </div>
+          <div class="adv-row">
+            <button class="cf-btn primary" id="btnRunAdvThermo" type="button">Run Model</button>
+          </div>
+          <div class="adv-status" id="advThermoStatus" role="status">Model registry loading…</div>
+          <pre class="adv-result" id="advThermoResult"></pre>
+        </div>
+
+        <div class="cf-card" id="exportPanel">
+          <h2>Interoperability Exports</h2>
+          <p class="cf-desc">Export the current editor flowsheet (or the built-in plant) to DWSIM XML, compressed .dwxmz, or HYSYS-compatible XML.</p>
+          <div class="adv-field">
+            <label for="exportFormatSelect">Export Format</label>
+            <select id="exportFormatSelect">
+              <option value="dwsim-xml">DWSIM XML (.xml)</option>
+              <option value="dwxmz">DWSIM Archive (.dwxmz)</option>
+              <option value="hysys">Aspen HYSYS XML (.xml)</option>
+            </select>
+          </div>
+          <div class="adv-row">
+            <button class="cf-btn primary" id="btnExportSelected" type="button">Download Flowsheet Export</button>
+          </div>
+          <!-- Hidden compatibility hooks for legacy test selectors -->
+          <div style="display:none" aria-hidden="true">
+            <button id="btnExportDwsimXml" type="button">Export DWSIM XML</button>
+            <button id="btnExportDwxmz" type="button">Export .dwxmz</button>
+            <button id="btnExportHysys" type="button">Export HYSYS XML</button>
+          </div>
+          <div class="adv-status" id="exportStatus" role="status">Ready.</div>
+          <div class="adv-note">HYSYS export generates HYSYS-compatible XML. Binary .hsc files are unsupported; import/export XML or .hscz archives instead.</div>
+        </div>
+
+        <div class="cf-card" id="pressureFlowPanel">
+          <h2>Pressure-Flow Dynamics</h2>
+          <p class="cf-desc">Integrate the pressure-flow network transient and inspect final node pressures and time-series stability.</p>
+          <div class="adv-row">
+            <div class="adv-field" style="flex:1;min-width:110px">
+              <label for="pfTFinal">tFinal (s)</label>
+              <input id="pfTFinal" type="number" value="60" min="0.1" step="1" />
+            </div>
+            <div class="adv-field" style="flex:1;min-width:110px">
+              <label for="pfDt">dt (s)</label>
+              <input id="pfDt" type="number" value="0.5" min="0.01" step="0.1" />
+            </div>
+          </div>
+          <div class="adv-row">
+            <button class="cf-btn primary" id="btnRunPressureFlow" type="button">Run Pressure-Flow</button>
+          </div>
+          <div class="adv-status" id="pfStatus" role="status">Not run yet.</div>
+          <div class="pf-stats" id="pfResult"></div>
+        </div>
+
+        <div class="cf-card" id="updatePanel">
+          <h2>Software Updates</h2>
+          <p class="cf-desc">Check for new ChemFlow ASURA 2.0 `.pak` releases, apply SHA-256 verified updates, or roll back to the previous backup.</p>
+          <div class="adv-field">
+            <label for="updateManifestInput">Manifest URL or local file path (optional)</label>
+            <input id="updateManifestInput" type="text" placeholder="Leave blank to use default update-manifest.json / CHEMFLOW_UPDATE_URL" />
+          </div>
+          <div class="adv-row">
+            <button class="cf-btn primary" id="btnCheckUpdate" type="button">Check for Updates</button>
+            <button class="cf-btn teal" id="btnApplyUpdate" type="button">Apply Update</button>
+            <button class="cf-btn" id="btnRollbackUpdate" type="button">Rollback</button>
+          </div>
+          <div class="adv-status" id="updateStatus" role="status">Loading update status…</div>
+          <div class="pf-stats" id="updateMeta"></div>
+        </div>
+
+        <div class="cf-card" id="columnHydraulicsPanel">
+          <h2>Column Internals Hydraulics</h2>
+          <p class="cf-desc">Rate sieve-tray or packed columns with flooding, downcomer backup, pressure drop, weeping, HETP and turndown checks.</p>
+          <div class="adv-row">
+            <div class="adv-field" style="flex:1;min-width:120px">
+              <label for="chInternals">Internals</label>
+              <select id="chInternals">
+                <option value="tray">Sieve tray</option>
+                <option value="packed">Packed column</option>
+              </select>
+            </div>
+            <div class="adv-field" style="flex:1;min-width:120px">
+              <label for="chPacking">Packing (packed only)</label>
+              <select id="chPacking">
+                <option value="pall_ring_38">Pall Ring 38 mm</option>
+                <option value="pall_ring_50">Pall Ring 50 mm</option>
+                <option value="mellapak_250y">Mellapak 250Y</option>
+                <option value="imtp_40">IMTP 40 mm</option>
+                <option value="saddles_25">Intalox Saddle 25 mm</option>
+              </select>
+            </div>
+          </div>
+          <div class="adv-row">
+            <div class="adv-field" style="flex:1;min-width:100px">
+              <label for="chVaporFlow">Vapor (kg/s)</label>
+              <input id="chVaporFlow" type="number" value="5" min="0.01" step="0.1" />
+            </div>
+            <div class="adv-field" style="flex:1;min-width:100px">
+              <label for="chLiquidFlow">Liquid (kg/s)</label>
+              <input id="chLiquidFlow" type="number" value="4" min="0.01" step="0.1" />
+            </div>
+            <div class="adv-field" style="flex:1;min-width:100px">
+              <label for="chStages">Stages</label>
+              <input id="chStages" type="number" value="15" min="1" step="1" />
+            </div>
+          </div>
+          <div class="adv-row">
+            <button class="cf-btn primary" id="btnRunColumnHydraulics" type="button">Rate Column</button>
+          </div>
+          <div class="adv-status" id="chStatus" role="status">Not run yet.</div>
+          <div class="pf-stats" id="chResult"></div>
+        </div>
+
+        <div class="cf-card" id="reliefBlowdownPanel">
+          <h2>Relief Sizing &amp; Blowdown Dynamics</h2>
+          <p class="cf-desc">API 520/521 relief screening and vessel depressurization ODE with choked/unchoked flow and energy closure.</p>
+          <div class="adv-row">
+            <div class="adv-field" style="flex:1;min-width:100px">
+              <label for="rbP0">P0 (bar abs)</label>
+              <input id="rbP0" type="number" value="20" min="1" step="1" />
+            </div>
+            <div class="adv-field" style="flex:1;min-width:100px">
+              <label for="rbT0">T0 (K)</label>
+              <input id="rbT0" type="number" value="350" min="50" step="5" />
+            </div>
+            <div class="adv-field" style="flex:1;min-width:100px">
+              <label for="rbArea">Orifice (mm²)</label>
+              <input id="rbArea" type="number" value="500" min="1" step="10" />
+            </div>
+            <div class="adv-field" style="flex:1;min-width:100px">
+              <label for="rbTFinal">tFinal (s)</label>
+              <input id="rbTFinal" type="number" value="600" min="1" step="10" />
+            </div>
+          </div>
+          <div class="adv-row">
+            <button class="cf-btn primary" id="btnRunBlowdown" type="button">Run Blowdown</button>
+            <button class="cf-btn teal" id="btnRunReliefSizing" type="button">Size PSV (API 520)</button>
+          </div>
+          <div class="adv-status" id="rbStatus" role="status">Not run yet.</div>
+          <div class="pf-stats" id="rbResult"></div>
+        </div>
+
+        <div class="cf-card" id="hysysImportPanel">
+          <h2>HYSYS Import &amp; CAPE-OPEN Status</h2>
+          <p class="cf-desc">Import HYSYS-compatible XML or .hscz archives into an editor flowsheet, and check the Windows COM CAPE-OPEN bridge status.</p>
+          <div class="adv-field">
+            <label for="hysysFileInput">HYSYS XML / .hscz file</label>
+            <input id="hysysFileInput" type="file" accept=".xml,.hscx,.hscz,.zip" />
+          </div>
+          <div class="adv-row">
+            <button class="cf-btn primary" id="btnImportHysys" type="button">Import HYSYS File</button>
+            <button class="cf-btn teal" id="btnCheckCapeOpenCom" type="button">Check CAPE-OPEN COM</button>
+          </div>
+          <div class="adv-status" id="hysysStatus" role="status">Ready.</div>
+          <div class="pf-stats" id="hysysResult"></div>
+          <div class="adv-status" id="capeOpenStatus" role="status">CAPE-OPEN COM status not checked yet.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    ChemFlow Studio · ASURA 2.0 · Zero-dependency Node ESM engine ·
+    <span id="apiCount">0</span> live endpoints verified ·
+    Updated <span id="serverTime">—</span>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = (s) => document.querySelector(s);
+      const fmt = (n, d = 0) =>
+        n == null || n === '' || !Number.isFinite(Number(n))
+          ? '—'
+          : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+      const money = (n, d = 0) =>
+        n == null || n === '' || !Number.isFinite(Number(n)) ? '—' : '$' + fmt(n, d);
+      const escapeHtml = (s) =>
+        String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      const loadingEl = $('#loading-overlay');
+      const showLoading = () => { if (loadingEl) loadingEl.classList.remove('hidden'); };
+      const hideLoading = () => { if (loadingEl) loadingEl.classList.add('hidden'); };
+
+      async function fetchJSON(path, opts = {}) {
+        const timeout = opts.timeoutMs || 15000;
+        const controller = new AbortController();
+        const id = setTimeout(() => controller.abort(), timeout);
+        try {
+          const r = await fetch(path, { signal: controller.signal, headers: { Accept: 'application/json' } });
+          if (!r.ok) throw new Error(`${path} HTTP ${r.status}`);
+          return await r.json();
+        } catch (e) {
+          return { error: e.message };
+        } finally {
+          clearTimeout(id);
+        }
+      }
+
+      function renderKPIs({ health, domains, thermoComp, bench, tci, plant }) {
+        const ribbon = $('#kpiRibbon');
+        if (!ribbon) return;
+        const cap = tci?.capital || {};
+        const prof = tci?.profitability || {};
+        const irrPct = Number.isFinite(Number(prof.irr)) ? (Number(prof.irr) * 100).toFixed(1) + '%' : '—';
+        const passed = bench?.passed ?? 0;
+        const total = bench?.total ?? 0;
+        const compCount = thermoComp?.count ?? thermoComp?.components?.length ?? 0;
+        const unitCount = Array.isArray(plant?.units) ? plant.units.length : 0;
+
+        const kpis = [
+          {
+            label: 'Engine Status',
+            value: health?.version ? `v${health.version}` : 'Offline',
+            color: health && !health.error ? 'var(--cf-good)' : 'var(--cf-bad)',
+            hint: health?.coreVersion ? `Core v${health.coreVersion} · ${unitCount} plant units` : 'Engine check',
+          },
+          {
+            label: 'Engineering Domains',
+            value: String(domains?.count ?? health?.domains ?? 0),
+            color: 'var(--cf-teal)',
+            hint: 'ASURA 2.0 domain modules',
+          },
+          {
+            label: 'Thermo Databank',
+            value: fmt(compCount),
+            color: 'var(--cf-accent)',
+            hint: 'verified chemical species',
+          },
+          {
+            label: 'Benchmarks Pass',
+            value: `${passed}/${total}`,
+            color: passed === total && total > 0 ? 'var(--cf-good)' : 'var(--cf-warn)',
+            hint: bench?.successRate ? `${bench.successRate} verified` : 'Pending run',
+          },
+          {
+            label: 'Total Capital (TCI)',
+            value: money(cap.totalCapitalInvestment_USD),
+            color: 'var(--cf-accent)',
+            hint: cap.langFactor ? `Lang factor ${cap.langFactor}` : 'Lang/Guthrie estimate',
+          },
+          {
+            label: 'Project IRR',
+            value: irrPct,
+            color: 'var(--cf-good)',
+            hint: prof.payback_years ? `Payback ${prof.payback_years} yr` : '20-yr discounted cash flow',
+          },
+        ];
+
+        ribbon.innerHTML = kpis.map((k) => `
+          <div class="kpi-card" style="--kpi-color:${k.color}">
+            <div class="label">${escapeHtml(k.label)}</div>
+            <div class="value">${escapeHtml(k.value)}</div>
+            <div class="hint">${escapeHtml(k.hint)}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderPareto(r) {
+        const wrapper = $('#insightCharts .pareto-wrapper');
+        if (!wrapper) return;
+        if (!r || r.error) {
+          wrapper.innerHTML = `<div class="chart-error">${escapeHtml(r?.error || 'Pareto unavailable')}</div>`;
+          return;
+        }
+        const points = r.points || [];
+        const best = r.best;
+        if (!points.length) {
+          wrapper.innerHTML = '<div class="empty-state">No Pareto points available</div>';
+          return;
+        }
+        const W = 540, H = 220, L = 54, R = 46, T = 16, B = 28;
+        const xs = points.map((p) => p.deltaTmin);
+        const xmin = Math.min(...xs), xmax = Math.max(...xs);
+        const tacs = points.map((p) => p.tac || 0);
+        const co2s = points.map((p) => p.co2e || 0);
+        const tmin = Math.min(...tacs) * 0.98, tmax = Math.max(...tacs) * 1.02;
+        const cmin = Math.min(...co2s) * 0.92, cmax = Math.max(...co2s) * 1.05;
+        const X = (x) => L + ((x - xmin) / (xmax - xmin || 1)) * (W - L - R);
+        const Yt = (v) => T + (1 - (v - tmin) / (tmax - tmin || 1)) * (H - T - B);
+        const Yc = (v) => T + (1 - (v - cmin) / (cmax - cmin || 1)) * (H - T - B);
+
+        let svg = `<defs>
+          <linearGradient id="tacFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="co2Fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
+          </linearGradient>
+        </defs>`;
+        for (let i = 0; i <= 4; i++) {
+          const y = T + (i * (H - T - B)) / 4;
+          svg += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="rgba(148,163,184,0.12)" stroke-width="1"/>`;
+        }
+        for (let i = 0; i <= 5; i++) {
+          const x = L + (i * (W - L - R)) / 5;
+          const v = xmin + (i * (xmax - xmin)) / 5;
+          svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">${v.toFixed(0)}K</text>`;
+        }
+        svg += `<text x="${L - 8}" y="${T + 8}" text-anchor="end" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">$${fmt(tmax / 1000, 0)}k</text>`;
+        svg += `<text x="${L - 8}" y="${H - B}" text-anchor="end" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">$${fmt(tmin / 1000, 0)}k</text>`;
+        svg += `<text x="${W - R + 8}" y="${T + 8}" text-anchor="start" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">${fmt(cmax, 1)}</text>`;
+        svg += `<text x="${W - R + 8}" y="${H - B}" text-anchor="start" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">${fmt(cmin, 1)}</text>`;
+
+        const tacPath = points.map((p, i) => `${i ? 'L' : 'M'}${X(p.deltaTmin).toFixed(1)},${Yt(p.tac).toFixed(1)}`).join(' ');
+        const areaPath = `${tacPath} L${X(xmax).toFixed(1)},${H - B} L${X(xmin).toFixed(1)},${H - B} Z`;
+        const co2Path = points.map((p, i) => `${i ? 'L' : 'M'}${X(p.deltaTmin).toFixed(1)},${Yc(p.co2e).toFixed(1)}`).join(' ');
+
+        svg += `<path d="${areaPath}" fill="url(#tacFill)"/>`;
+        svg += `<path d="${tacPath}" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>`;
+        svg += `<path d="${co2Path}" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"/>`;
+        if (best) {
+          const bx = X(best.deltaTmin), by = Yt(best.tac);
+          svg += `<line x1="${bx}" y1="${T}" x2="${bx}" y2="${H - B}" stroke="#fbbf24" stroke-dasharray="3 4" opacity="0.65"/>`;
+          svg += `<circle cx="${bx}" cy="${by}" r="4.5" fill="#070b14" stroke="#fbbf24" stroke-width="2.2"/>`;
+        }
+
+        wrapper.innerHTML = `
+          <div class="chart-head">
+            <h3>HEN Pinch Trade-Off (TAC vs CO₂e)</h3>
+            <span class="chart-sub">${best ? `Optimum ΔTmin = ${best.deltaTmin} K` : ''}</span>
+          </div>
+          <svg viewBox="0 0 ${W} ${H}">${svg}</svg>
+          <div class="legend">
+            <span><i style="background:#fbbf24;"></i>Total Annualized Cost ($/yr)</span>
+            <span><i style="background:#2dd4bf;"></i>CO₂e Emissions (kg/h)</span>
+          </div>`;
+      }
+
+      function renderTci(r) {
+        const wrapper = $('#insightCharts .tci-wrapper');
+        if (!wrapper) return;
+        if (!r || r.error) {
+          wrapper.innerHTML = `<div class="chart-error">${escapeHtml(r?.error || 'TCI breakdown unavailable')}</div>`;
+          return;
+        }
+        const cap = r.capital || {};
+        const prof = r.profitability || {};
+        const op = r.operating || {};
+        const breakdown = cap.breakdown || {};
+        const fci = cap.fixedCapitalInvestment_USD || 1;
+        const entries = Object.entries(breakdown);
+        const bars = entries.length
+          ? entries.map(([k, v]) => {
+              const pct = (v / fci) * 100;
+              return `<div class="bar-cell">
+                <span>${escapeHtml(k.replace(/_/g, ' '))}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, pct).toFixed(1)}%"></div></div>
+                <span style="text-align:right;font-family:var(--cf-mono);">${fmt(pct, 1)}%</span>
+              </div>`;
+            }).join('')
+          : '<div class="empty-state">No capital breakdown available</div>';
+
+        const irrPct = Number.isFinite(Number(prof.irr)) ? (Number(prof.irr) * 100).toFixed(1) + '%' : '—';
+        wrapper.innerHTML = `
+          <div class="chart-head">
+            <h3>Capital Cost Breakdown (Lang ${cap.langFactor ?? '—'})</h3>
+            <span class="chart-sub">TCI ${money(cap.totalCapitalInvestment_USD)}</span>
+          </div>
+          <div class="bar-list">${bars}</div>
+          <div class="chart-meta">
+            <span>FCI: ${money(cap.fixedCapitalInvestment_USD)}</span>
+            <span>OpEx: ${money(op.totalOperatingCost_USD_yr)}/yr</span>
+            <span>NPV: ${money(prof.NPV_USD)}</span>
+            <span>IRR: ${irrPct}</span>
+          </div>`;
+      }
+
+      function renderStep(r) {
+        const wrapper = $('#insightCharts .step-wrapper');
+        if (!wrapper) return;
+        if (!r || r.error) {
+          wrapper.innerHTML = `<div class="chart-error">${escapeHtml(r?.error || 'Step response unavailable')}</div>`;
+          return;
+        }
+        const data = r.data || [];
+        const metrics = r.metrics || {};
+        if (!data.length) {
+          wrapper.innerHTML = '<div class="empty-state">No step-response samples</div>';
+          return;
+        }
+        const W = 540, H = 175, L = 42, R = 16, T = 14, B = 24;
+        const ts = data.map((d) => d.time);
+        const outputs = data.map((d) => d.output || 0);
+        const tMax = Math.max(...ts, 1);
+        const yMax = Math.max(...outputs, 1.15);
+        const X = (t) => L + (t / tMax) * (W - L - R);
+        const Y = (v) => T + (1 - v / yMax) * (H - T - B);
+        const path = data.map((d, i) => `${i ? 'L' : 'M'}${X(d.time).toFixed(1)},${Y(d.output).toFixed(1)}`).join(' ');
+
+        wrapper.innerHTML = `
+          <div class="chart-head">
+            <h3>Closed-Loop PID Step Response</h3>
+            <span class="chart-sub">${escapeHtml(metrics.stabilityFlag || 'IMC tuned')}</span>
+          </div>
+          <svg viewBox="0 0 ${W} ${H}">
+            <line x1="${L}" y1="${Y(1)}" x2="${W - R}" y2="${Y(1)}" stroke="#fbbf24" stroke-dasharray="4 4" opacity="0.65"/>
+            <path d="${path}" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+            <text x="${L - 6}" y="${Y(1) + 4}" text-anchor="end" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">SP 1.0</text>
+            <text x="${W - R}" y="${H - 6}" text-anchor="end" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">${tMax.toFixed(0)} s</text>
+          </svg>
+          <div class="chart-meta">
+            <span>Overshoot: ${metrics.overshootPercent ?? '—'}%</span>
+            <span>Settling: ${metrics.settlingTime ?? '—'} s</span>
+            <span>IAE: ${fmt(metrics.IAE, 2)}</span>
+          </div>`;
+      }
+
+      function renderPressure(r) {
+        const wrapper = $('#insightCharts .pressure-wrapper');
+        if (!wrapper) return;
+        if (!r || r.error) {
+          wrapper.innerHTML = `<div class="chart-error">${escapeHtml(r?.error || 'Pressure-flow data unavailable')}</div>`;
+          return;
+        }
+        const times = r.times || [];
+        const pMap = r.nodePressures_Pa || {};
+        const nodeIds = Object.keys(pMap);
+        const series = nodeIds.length ? (pMap[nodeIds[0]] || []) : [];
+        if (!times.length || !series.length) {
+          wrapper.innerHTML = '<div class="empty-state">No pressure-flow samples</div>';
+          return;
+        }
+        const W = 540, H = 175, L = 54, R = 18, T = 14, B = 24;
+        const pMin = Math.min(...series) * 0.98;
+        const pMax = Math.max(...series) * 1.02;
+        const tMax = Math.max(...times, 1);
+        const X = (t) => L + (t / tMax) * (W - L - R);
+        const Y = (p) => T + (1 - (p - pMin) / (pMax - pMin || 1)) * (H - T - B);
+        const path = series.map((p, i) => `${i ? 'L' : 'M'}${X(times[i] ?? i).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
+
+        const finalNodes = r.final?.nodes ? Object.values(r.final.nodes) : [];
+        const finalText = finalNodes.map((n) => `${n.id}: ${(Number(n.P_Pa) / 1e5).toFixed(2)} bar`).join(', ') || '—';
+
+        wrapper.innerHTML = `
+          <div class="chart-head">
+            <h3>Pressure-Flow Network Transient (${escapeHtml(nodeIds[0] || 'V-1')})</h3>
+            <span class="chart-sub">${r.stable ? 'Stable' : 'Unstable'}</span>
+          </div>
+          <svg viewBox="0 0 ${W} ${H}">
+            <text x="${L - 6}" y="${T + 8}" text-anchor="end" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">${(pMax / 1e5).toFixed(2)} bar</text>
+            <text x="${L - 6}" y="${H - B}" text-anchor="end" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">${(pMin / 1e5).toFixed(2)} bar</text>
+            <path d="${path}" fill="none" stroke="#2dd4bf" stroke-width="2.2"/>
+            <text x="${W - R}" y="${H - 6}" text-anchor="end" style="font-family:var(--cf-mono);fill:var(--cf-muted);font-size:10px;">${tMax.toFixed(0)} s</text>
+          </svg>
+          <div class="chart-meta">
+            <span>Samples: ${times.length}</span>
+            <span>Final: ${escapeHtml(finalText)}</span>
+          </div>`;
+      }
+
+      function renderBenchmarks(b) {
+        const wrapper = $('#insightCharts .benchmarks-wrapper');
+        if (!wrapper) return;
+        if (!b || b.error || !Array.isArray(b.checks) || !b.checks.length) {
+          wrapper.innerHTML = `<div class="chart-error">${escapeHtml(b?.error || 'No benchmark data')}</div>`;
+          return;
+        }
+        const rows = b.checks.map((c) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;background:var(--cf-bg-elevated);border:1px solid var(--cf-border);border-radius:var(--cf-radius-sm);font-size:11.5px;">
+            <span><strong>${escapeHtml(c.domain)}</strong> · ${escapeHtml(c.name)}</span>
+            <span style="font-family:var(--cf-mono);color:${c.passed ? 'var(--cf-good)' : 'var(--cf-bad)'};">${escapeHtml(String(c.actual))} ${escapeHtml(c.unit || '')} · ${c.passed ? 'PASS' : 'FAIL'}</span>
+          </div>
+        `).join('');
+
+        wrapper.innerHTML = `
+          <div class="chart-head">
+            <h3>Executable Domain Benchmarks</h3>
+            <span class="chart-sub">${b.passed}/${b.total} passed (${escapeHtml(b.successRate || '')})</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;">
+            ${rows}
+          </div>`;
+      }
+
+      function renderCapabilities({ thermoComp, plant, domains, tci, safety, models }) {
+        const grid = $('#capsGrid');
+        if (!grid) return;
+        const compCount = thermoComp?.count ?? thermoComp?.components?.length ?? 0;
+        const unitCount = Array.isArray(plant?.units) ? plant.units.length : 0;
+        const modelCount = models?.count ?? (Array.isArray(models?.models) ? models.models.length : 0);
+        const cap = tci?.capital || {};
+
+        const cards = [
+          {
+            title: 'Thermodynamics & EOS',
+            status: 'Live',
+            color: 'var(--cf-accent)',
+            desc: 'PR, SRK, NRTL, UNIFAC, PC-SAFT, DAK/AGA8, electrolyte, hydrate, and IAPWS-95.',
+            metricLabel: 'Species / Models',
+            metricVal: `${compCount} / ${modelCount}`,
+            details: ['GET /api/thermo/components', 'GET|POST /api/thermo/activity', 'GET|POST /api/thermo/advanced'],
+          },
+          {
+            title: 'Unit Operations & Rigor',
+            status: 'Live',
+            color: 'var(--cf-teal)',
+            desc: 'MESH distillation, multi-stage flash, reactors, heat exchangers, pumps, and recycle convergence.',
+            metricLabel: 'Plant Units Solved',
+            metricVal: `${unitCount} / ${unitCount}`,
+            details: ['GET /api/plant', 'POST /api/asura2/flowsheet', 'POST /api/dynamics/flowsheet'],
+          },
+          {
+            title: 'Dynamics & Control',
+            status: 'Live',
+            color: 'var(--cf-warn)',
+            desc: 'Closed-loop IMC/Ziegler-Nichols PID tuning, reactor transients, and pressure-flow networks.',
+            metricLabel: 'Solver Modes',
+            metricVal: 'ODE + PF',
+            details: ['GET /api/control', 'GET /api/step-response', 'GET|POST /api/dynamics/pressure-flow'],
+          },
+          {
+            title: 'Energy & Water Pinch',
+            status: 'Live',
+            color: 'var(--cf-good)',
+            desc: 'HEN pinch targeting, ΔTmin vs CO₂e Pareto optimization, and freshwater minimization.',
+            metricLabel: 'Pinch Engine',
+            metricVal: 'HEN + WEN',
+            details: ['GET /api/hen', 'GET /api/pareto', 'GET /api/water'],
+          },
+          {
+            title: 'Economics & Risk',
+            status: 'Live',
+            color: 'var(--cf-accent)',
+            desc: 'Lang-factor TCI, Guthrie equipment costing, MACRS depreciation, real options, and Monte Carlo UQ.',
+            metricLabel: 'Est. TCI',
+            metricVal: money(cap.totalCapitalInvestment_USD),
+            details: ['GET|POST /api/economics/tci', 'GET /api/economics', 'GET /api/uq'],
+          },
+          {
+            title: 'Safety, LCA & Circularity',
+            status: 'Live',
+            color: 'var(--cf-bad)',
+            desc: 'SIL/PFDavg, LOPA, HAZOP matrices, API 521 relief sizing, REACH screening, and LCA hotspots.',
+            metricLabel: 'Plant SIL',
+            metricVal: `SIL ${safety?.sil?.sil ?? '—'}`,
+            details: ['GET /api/safety', 'GET /api/lca', 'GET /api/circular'],
+          },
+          {
+            title: 'ASURA 2.0 Domains',
+            status: 'Live',
+            color: 'var(--cf-teal)',
+            desc: 'Petroleum assays, pharma, food, renewables, materials, environmental, and unit conversions.',
+            metricLabel: 'Active Domains',
+            metricVal: String(domains?.count ?? 10),
+            details: ['GET /api/asura2/domains', 'GET /api/asura2/benchmarks', 'GET /api/asura2/convert'],
+          },
+          {
+            title: 'Interop & Exchange',
+            status: 'Enhanced',
+            color: '#a78bfa',
+            desc: 'DWSIM XML/.dwxmz round-trip, Aspen HYSYS XML/.hscz import/export, and CAPE-OPEN JSON-RPC/COM.',
+            metricLabel: 'Formats',
+            metricVal: 'DWSIM / HYSYS',
+            details: ['POST /api/export/dwsim', 'POST /api/export/hysys', 'POST /api/import/dwsim/flowsheet'],
+          },
+        ];
+
+        grid.innerHTML = cards.map((c) => `
+          <div class="cap-card" style="--cap-color:${c.color}">
+            <div class="cap-top">
+              <h3>${escapeHtml(c.title)}</h3>
+              <span class="status-chip ${c.status.toLowerCase()}">${escapeHtml(c.status)}</span>
+            </div>
+            <p class="desc">${escapeHtml(c.desc)}</p>
+            <details class="cap-details">
+              <summary>Endpoints</summary>
+              <ul>${c.details.map((d) => `<li><code>${escapeHtml(d)}</code></li>`).join('')}</ul>
+            </details>
+            <div class="meta">
+              <span>${escapeHtml(c.metricLabel)}</span>
+              <span class="metric-val">${escapeHtml(c.metricVal)}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderParity() {
+        const grid = $('#parityGrid');
+        if (!grid) return;
+        const rows = [
+          {
+            category: 'Strengths',
+            badge: 'Ahead',
+            cls: 'ahead',
+            items: [
+              'Zero-dependency Node ESM simulation engine + local desktop launcher',
+              'Built-in 3D plant viewer, pinch optimizer, and LCA/circularity scoring',
+              'DWSIM (.xml/.dwxmz) & HYSYS XML (.xml/.hscz) import/export',
+            ],
+          },
+          {
+            category: 'Core Parity',
+            badge: 'Parity',
+            cls: 'parity',
+            items: [
+              'Rigorous MESH distillation & PR/SRK/NRTL/UNIFAC/eNRTL models',
+              'Pressure-flow dynamics with PID controllers & Anderson/Wegstein recycle',
+              'Lang-factor TCI, Guthrie costing, MACRS, and Monte Carlo UQ',
+            ],
+          },
+          {
+            category: 'Partial Coverage',
+            badge: 'Partial',
+            cls: 'partial',
+            items: [
+              'GERG-2008 uses a PC-SAFT surrogate rather than full multi-fluid tables',
+              'Simplified column internals and tray hydraulics databank',
+              'Binary .hsc HYSYS files require XML/.hscz export first',
+            ],
+          },
+          {
+            category: 'Roadmap',
+            badge: 'Roadmap',
+            cls: 'roadmap',
+            items: [
+              'Full GERG-2008 / AGA8 multi-fluid reference coefficients',
+              'Expanded electrolyte eNRTL parameter coverage',
+              'Hardware-registered CAPE-OPEN COM runtime validation suite',
+            ],
+          },
+        ];
+        grid.innerHTML = rows.map((row) => `
+          <div class="parity-card">
+            <div class="parity-head">
+              <span class="category">${escapeHtml(row.category)}</span>
+              <span class="chip ${row.cls}">${escapeHtml(row.badge)}</span>
+            </div>
+            <ul>${row.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+          </div>
+        `).join('');
+      }
+
+      function renderTabs({ econ, tci, stepResp, pressureFlow, thermoComp, safety }) {
+        const container = $('#deepDiveTabs');
+        if (!container) return;
+        const tabBar = container.querySelector('.tab-bar');
+        const panes = [...container.querySelectorAll('.tab-pane')];
+        if (!tabBar || !panes.length) return;
+
+        const stat = (label, val) => `<div class="suite-stat"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(val)}</span></div>`;
+
+        const cap = tci?.capital || {};
+        const prof = tci?.profitability || {};
+        const op = tci?.operating || {};
+        const comps = thermoComp?.components || [];
+        const stepMetrics = stepResp?.metrics || {};
+        const pfNodes = pressureFlow?.final?.nodes ? Object.values(pressureFlow.final.nodes) : [];
+
+        const paneHtml = {
+          economics: `
+            <div class="suite-grid">
+              ${stat('Plant NPV (15-yr)', money(econ?.npv))}
+              ${stat('Payback Period', econ?.paybackYear ? `Year ${econ.paybackYear}` : '—')}
+              ${stat('Total Capital (TCI)', money(cap.totalCapitalInvestment_USD))}
+              ${stat('Fixed Capital (FCI)', money(cap.fixedCapitalInvestment_USD))}
+              ${stat('Working Capital', money(cap.workingCapital_USD))}
+              ${stat('Annual Operating Cost', op.totalOperatingCost_USD_yr ? `${money(op.totalOperatingCost_USD_yr)}/yr` : '—')}
+              ${stat('TCI Project IRR', Number.isFinite(Number(prof.irr)) ? (Number(prof.irr) * 100).toFixed(1) + '%' : '—')}
+              ${stat('TCI Payback', prof.payback_years ? `${prof.payback_years} yr` : '—')}
+            </div>`,
+          dynamics: `
+            <div class="suite-grid">
+              ${stat('Controller Type', stepResp?.type || 'IMC-PID')}
+              ${stat('Overshoot', stepMetrics.overshootPercent !== undefined ? `${stepMetrics.overshootPercent}%` : '—')}
+              ${stat('Settling Time', stepMetrics.settlingTime !== undefined ? `${stepMetrics.settlingTime} s` : '—')}
+              ${stat('IAE', fmt(stepMetrics.IAE, 2))}
+              ${stat('Pressure-Flow Status', pressureFlow?.stable ? 'Stable' : 'Check')}
+              ${stat('Final Node Pressures', pfNodes.map((n) => `${n.id}: ${(Number(n.P_Pa) / 1e5).toFixed(2)} bar`).join(', ') || '—')}
+            </div>`,
+          thermo: `
+            <div class="suite-grid">
+              ${stat('Registered Species', String(thermoComp?.count ?? comps.length))}
+              ${stat('Sample Species', comps.slice(0, 6).join(', ') || '—')}
+              ${stat('EOS & Activity', 'PR, SRK, NRTL, UNIQUAC, UNIFAC, PC-SAFT')}
+              ${stat('Specialty Models', 'IAPWS-95, DAK/AGA8, eNRTL, Pitzer, Hydrate')}
+            </div>`,
+          compliance: `
+            <div class="suite-grid">
+              ${stat('SIL Rating', safety?.sil?.sil != null ? `SIL ${safety.sil.sil}` : '—')}
+              ${stat('Average PFD', safety?.pfdAvg != null ? Number(safety.pfdAvg).toExponential(2) : '—')}
+              ${stat('REACH Screening', safety?.reach?.hit ? `SVHC HIT (${safety.reach.substance?.name || 'flagged'})` : 'CLEAR')}
+              ${stat('HAZOP Rows', String(safety?.hazopRows ?? safety?.hazopSample?.length ?? 0))}
+            </div>`,
+        };
+
+        const defs = [
+          { id: 'economics', label: 'Economics' },
+          { id: 'dynamics', label: 'Dynamics' },
+          { id: 'thermo', label: 'Thermo & Components' },
+          { id: 'compliance', label: 'Compliance & Safety' },
+        ];
+
+        tabBar.innerHTML = defs.map((d, i) => `<button class="tab-btn ${i === 0 ? 'active' : ''}" type="button" data-tab="${d.id}">${escapeHtml(d.label)}</button>`).join('');
+        panes.forEach((p, i) => {
+          const id = p.dataset.pane || defs[i]?.id;
+          p.innerHTML = paneHtml[id] || '<div class="empty-state">No data</div>';
+          p.classList.toggle('active', i === 0);
+        });
+
+        tabBar.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            tabBar.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            panes.forEach((p) => p.classList.toggle('active', p.dataset.pane === target));
+          });
+        });
+      }
+
+      async function loadOverview() {
+        showLoading();
+        try {
+          const [
+            health, plant, econ, pareto, domains, bench,
+            safety, tci, stepResp, pressureFlow, thermoComp, models,
+          ] = await Promise.all([
+            fetchJSON('/api/health'),
+            fetchJSON('/api/plant'),
+            fetchJSON('/api/economics'),
+            fetchJSON('/api/pareto?steps=26&co2Weight=5'),
+            fetchJSON('/api/asura2/domains'),
+            fetchJSON('/api/asura2/benchmarks'),
+            fetchJSON('/api/safety'),
+            fetchJSON('/api/economics/tci'),
+            fetchJSON('/api/step-response', { timeoutMs: 8000 }),
+            fetchJSON('/api/dynamics/pressure-flow', { timeoutMs: 8000 }),
+            fetchJSON('/api/thermo/components'),
+            fetchJSON('/api/thermo/advanced/models'),
+          ]);
+
+          const liveCount = [health, plant, econ, pareto, domains, bench, safety, tci, stepResp, pressureFlow, thermoComp, models]
+            .filter((x) => x && !x.error).length;
+          if ($('#apiCount')) $('#apiCount').textContent = String(liveCount);
+
+          renderKPIs({ health, domains, thermoComp, bench, tci, plant });
+          renderPareto(pareto);
+          renderTci(tci);
+          renderStep(stepResp);
+          renderPressure(pressureFlow);
+          renderBenchmarks(bench);
+          renderCapabilities({ thermoComp, plant, domains, tci, safety, models });
+          renderParity();
+          renderTabs({ econ, tci, stepResp, pressureFlow, thermoComp, safety });
+
+          const liveEl = $('#liveStatus');
+          if (liveEl) {
+            if (health && !health.error) {
+              liveEl.textContent = 'online';
+              liveEl.className = 'cf-status-dot';
+            } else {
+              liveEl.textContent = 'offline';
+              liveEl.className = 'cf-status-dot error';
+            }
+          }
+          const verEl = $('#apiVersion');
+          if (verEl) {
+            verEl.style.display = 'inline-flex';
+            verEl.textContent = `API ${health?.version ?? 'live'}`;
+          }
+          const timeEl = $('#serverTime');
+          if (timeEl && health?.time) {
+            timeEl.textContent = new Date(health.time).toLocaleString();
+          }
+        } catch (err) {
+          console.error('Overview load error:', err);
+          const liveEl = $('#liveStatus');
+          if (liveEl) {
+            liveEl.textContent = 'error';
+            liveEl.className = 'cf-status-dot error';
+          }
+        } finally {
+          hideLoading();
+        }
+      }
+
+      if ($('#refreshBtn')) {
+        $('#refreshBtn').addEventListener('click', loadOverview);
+      }
+      loadOverview();
+    })();
+  </script>
+
+  <!-- Advanced tools: Advanced Thermo, Interop Exports, Pressure-Flow Dynamics -->
+  <script>
+    (function () {
+      'use strict';
+      const byId = (id) => document.getElementById(id);
+      const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const setStatus = (el, msg, kind) => {
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'adv-status' + (kind ? ' ' + kind : '');
+      };
+
+      const EXAMPLE_FLOWSHEET = {
+        name: 'ChemFlow Example Plant',
+        thermoModel: 'PR',
+        compounds: ['water', 'ethanol'],
+        streams: [
+          { id: 'S-1', name: 'Feed', temperature_K: 350, pressure_Pa: 250000, massFlow_kg_s: 5, molarFlow_mol_s: 120, composition: { water: 0.4, ethanol: 0.6 } },
+        ],
+        units: [
+          { id: 'MIX-1', type: 'mixer', name: 'Mixer', properties: { flowRate: 5, temp: 25, pressure: 2.5 } },
+          { id: 'HX-1', type: 'heat_exchanger', name: 'Heater', properties: { duty_kW: 250 } },
+          { id: 'R-1', type: 'cstr', name: 'Reactor', properties: { flowRate: 5, temp: 140, pressure: 2.5 } },
+          { id: 'D-1', type: 'distillation', name: 'Column', properties: { stages: 12, refluxRatio: 2.5 } },
+        ],
+        connections: [
+          { id: 'S-1', from: 'S-1', to: 'MIX-1', fromPort: 'out', toPort: 'in' },
+          { id: 'ST-2', from: 'MIX-1', to: 'HX-1', fromPort: 'out', toPort: 'in' },
+          { id: 'ST-3', from: 'HX-1', to: 'R-1', fromPort: 'out', toPort: 'in' },
+          { id: 'ST-4', from: 'R-1', to: 'D-1', fromPort: 'out', toPort: 'in' },
+        ],
+      };
+
+      function getCurrentFlowsheet() {
+        try {
+          const raw = localStorage.getItem('chemflow_last_flowsheet') || localStorage.getItem('chemflow_current_flowsheet');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.units) && parsed.units.length > 0) return parsed;
+          }
+        } catch (_) { /* ignore */ }
+        return EXAMPLE_FLOWSHEET;
+      }
+
+      function extractFilename(res, fallback) {
+        const cd = res.headers.get('Content-Disposition') || '';
+        const m = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(cd);
+        return m ? decodeURIComponent(m[1].replace(/"/g, '')) : fallback;
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 200);
+      }
+
+      async function readError(res) {
+        try {
+          const text = await res.text();
+          try {
+            const j = JSON.parse(text);
+            return j.message || j.error || text || ('HTTP ' + res.status);
+          } catch (_) { return text || ('HTTP ' + res.status); }
+        } catch (_) { return 'HTTP ' + res.status; }
+      }
+
+      const modelSel = byId('advThermoModel');
+      const advStatus = byId('advThermoStatus');
+      const advResult = byId('advThermoResult');
+
+      async function loadThermoModels() {
+        try {
+          const res = await fetch('/api/thermo/advanced/models', { headers: { Accept: 'application/json' } });
+          if (!res.ok) { setStatus(advStatus, 'Model registry unavailable (HTTP ' + res.status + '). Defaulting to overview.', 'err'); return; }
+          const data = await res.json();
+          const models = Array.isArray(data.models) ? data.models : (Array.isArray(data) ? data : []);
+          if (!modelSel) return;
+          modelSel.innerHTML = '<option value="overview">overview (capability summary)</option>' + models.map((m) => {
+            const id = typeof m === 'string' ? m : (m.id || m.name);
+            const name = typeof m === 'string' ? m : (m.name || m.id);
+            return '<option value="' + esc(id) + '">' + esc(name) + ' (' + esc(id) + ')</option>';
+          }).join('');
+          setStatus(advStatus, models.length + ' models available.', 'ok');
+        } catch (err) {
+          setStatus(advStatus, 'Model registry unavailable: ' + err.message, 'err');
+        }
+      }
+
+      async function runAdvancedThermo() {
+        const model = (modelSel && modelSel.value) || 'overview';
+        const raw = (byId('advThermoPayload') && byId('advThermoPayload').value || '').trim();
+        setStatus(advStatus, 'Running ' + model + '…', '');
+        if (advResult) advResult.textContent = '';
+        try {
+          let res;
+          if (raw) {
+            let payload;
+            try { payload = JSON.parse(raw); } catch (err) { setStatus(advStatus, 'Payload is not valid JSON: ' + err.message, 'err'); return; }
+            if (!payload || typeof payload !== 'object' || Array.isArray(payload)) { setStatus(advStatus, 'Payload must be a JSON object.', 'err'); return; }
+            payload.model = model;
+            res = await fetch('/api/thermo/advanced', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify(payload),
+            });
+          } else {
+            res = await fetch('/api/thermo/advanced?model=' + encodeURIComponent(model), { headers: { Accept: 'application/json' } });
+          }
+          if (!res.ok) { setStatus(advStatus, 'Advanced thermo failed (HTTP ' + res.status + '): ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          if (advResult) advResult.textContent = JSON.stringify(data, null, 2);
+          setStatus(advStatus, 'Completed ' + model + ' (' + (raw ? 'POST' : 'GET') + ').', 'ok');
+        } catch (err) {
+          setStatus(advStatus, 'Request failed: ' + err.message, 'err');
+        }
+      }
+
+      if (byId('btnRunAdvThermo')) byId('btnRunAdvThermo').addEventListener('click', runAdvancedThermo);
+      loadThermoModels();
+
+      const exportStatus = byId('exportStatus');
+      async function runExport(kind) {
+        const flowsheet = getCurrentFlowsheet();
+        setStatus(exportStatus, 'Exporting ' + kind + '…', '');
+        try {
+          let res;
+          if (kind === 'dwsim-xml' || kind === 'dwxmz') {
+            const format = kind === 'dwxmz' ? 'dwxmz' : 'xml';
+            res = await fetch('/api/export/dwsim?format=' + format, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ flowsheet }),
+            });
+          } else if (kind === 'hysys') {
+            res = await fetch('/api/export/hysys', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/xml, application/json' },
+              body: JSON.stringify({ flowsheet }),
+            });
+          } else {
+            setStatus(exportStatus, 'Unknown export kind.', 'err');
+            return;
+          }
+          if (!res.ok) {
+            const msg = await readError(res);
+            setStatus(exportStatus, kind + ' export failed (HTTP ' + res.status + '): ' + msg, 'err');
+            return;
+          }
+          const blob = await res.blob();
+          const fallback = kind === 'dwxmz' ? 'chemflow_export.dwxmz' : (kind === 'hysys' ? 'chemflow_hysys.xml' : 'chemflow_dwsim.xml');
+          const filename = extractFilename(res, fallback);
+          downloadBlob(blob, filename);
+          setStatus(exportStatus, 'Downloaded ' + filename + ' (' + blob.size + ' bytes).', 'ok');
+        } catch (err) {
+          setStatus(exportStatus, 'Export request failed: ' + err.message, 'err');
+        }
+      }
+
+      if (byId('btnExportSelected')) {
+        byId('btnExportSelected').addEventListener('click', () => {
+          const sel = byId('exportFormatSelect');
+          runExport((sel && sel.value) || 'dwsim-xml');
+        });
+      }
+      ['btnExportDwsimXml', 'btnExportDwxmz', 'btnExportHysys'].forEach((id) => {
+        const btn = byId(id);
+        if (!btn) return;
+        btn.addEventListener('click', () => runExport(id === 'btnExportDwsimXml' ? 'dwsim-xml' : id === 'btnExportDwxmz' ? 'dwxmz' : 'hysys'));
+      });
+
+      const pfStatus = byId('pfStatus');
+      const pfResult = byId('pfResult');
+      async function runPressureFlow() {
+        const tFinal = Number(byId('pfTFinal') && byId('pfTFinal').value) || 60;
+        const dt = Number(byId('pfDt') && byId('pfDt').value) || 0.5;
+        setStatus(pfStatus, 'Integrating pressure-flow transient (tFinal=' + tFinal + 's, dt=' + dt + 's)…', '');
+        if (pfResult) pfResult.innerHTML = '';
+        try {
+          const res = await fetch('/api/dynamics/pressure-flow?tFinal=' + encodeURIComponent(tFinal) + '&dt=' + encodeURIComponent(dt), { headers: { Accept: 'application/json' } });
+          if (!res.ok) { setStatus(pfStatus, 'Pressure-flow unavailable (HTTP ' + res.status + '): ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          const times = Array.isArray(data.times) ? data.times : [];
+          const finalNodes = data.final && data.final.nodes ? Object.values(data.final.nodes) : [];
+          const tEnd = times.length ? times[times.length - 1] : 0;
+          const stats = [
+            { label: 'Status', value: data.stable === undefined ? '—' : (data.stable ? 'Stable' : 'Unstable') },
+            { label: 'Time samples', value: String(times.length) },
+            { label: 'Final time', value: Number(tEnd).toFixed(2) + ' s' },
+            { label: 'Final nodes', value: String(finalNodes.length) },
+          ];
+          const nodeRows = finalNodes.map((n) => {
+            const p = Number(n.P_Pa ?? n.P ?? n.pressure_Pa);
+            return '<span class="mono">' + esc(n.id) + ': ' + (Number.isFinite(p) ? (p / 1e5).toFixed(3) + ' bar' : '—') + '</span>';
+          }).join(' · ');
+          if (pfResult) {
+            pfResult.innerHTML = stats.map((s) => '<div class="pf-stat">' + esc(s.label) + '<strong>' + esc(s.value) + '</strong></div>').join('')
+              + (nodeRows ? '<div class="pf-stat" style="grid-column:1/-1">Final node pressures<strong>' + nodeRows + '</strong></div>' : '');
+          }
+          setStatus(pfStatus, 'Completed pressure-flow run (' + times.length + ' samples, ' + (data.stable ? 'stable' : 'check stability') + ').', data.stable === false ? 'err' : 'ok');
+        } catch (err) {
+          setStatus(pfStatus, 'Pressure-flow request failed: ' + err.message, 'err');
+        }
+      }
+      if (byId('btnRunPressureFlow')) byId('btnRunPressureFlow').addEventListener('click', runPressureFlow);
+
+      // ---------- Software Updates ----------
+      const updStatus = byId('updateStatus');
+      const updMeta = byId('updateMeta');
+      const updInput = byId('updateManifestInput');
+
+      function renderUpdateMeta(data) {
+        if (!updMeta || !data) return;
+        const rows = [
+          { label: 'Installed', value: 'v' + (data.version || data.currentVersion || '—') },
+          { label: 'Channel', value: data.channel || 'stable' },
+          { label: 'Bundle Mode', value: data.packed ? 'Packed (.pak)' : 'Workspace' },
+          { label: 'Backup Ready', value: data.hasBackup ? 'Yes (.pak.bak)' : 'No' },
+        ];
+        updMeta.innerHTML = rows.map((r) => '<div class="pf-stat">' + esc(r.label) + '<strong>' + esc(r.value) + '</strong></div>').join('');
+      }
+
+      async function loadUpdateStatus() {
+        try {
+          const res = await fetch('/api/update/status', { headers: { Accept: 'application/json' } });
+          if (!res.ok) { setStatus(updStatus, 'Update status unavailable (HTTP ' + res.status + ').', 'err'); return; }
+          const data = await res.json();
+          renderUpdateMeta(data);
+          if (updInput && !updInput.value && data.defaultManifestSource) {
+            updInput.placeholder = data.defaultManifestSource;
+          }
+          setStatus(updStatus, 'Installed v' + data.version + (data.updatedAt ? ' · Updated ' + new Date(data.updatedAt).toLocaleString() : ' · Initial build') + '.', 'ok');
+        } catch (err) {
+          setStatus(updStatus, 'Failed to read update status: ' + err.message, 'err');
+        }
+      }
+
+      async function checkUpdatesFromUI() {
+        const src = (updInput && updInput.value || '').trim();
+        setStatus(updStatus, 'Checking for updates…', '');
+        try {
+          const q = src ? ('?manifest=' + encodeURIComponent(src)) : '';
+          const res = await fetch('/api/update/check' + q, { headers: { Accept: 'application/json' } });
+          if (!res.ok) { setStatus(updStatus, 'Update check failed: ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          if (data.updateAvailable) {
+            setStatus(updStatus, 'Update available: v' + data.currentVersion + ' → v' + data.latestVersion + (data.notes ? ' (' + data.notes + ')' : ''), 'ok');
+          } else {
+            setStatus(updStatus, 'Up to date (v' + data.currentVersion + ').' + (data.notes ? ' ' + data.notes : ''), 'ok');
+          }
+        } catch (err) {
+          setStatus(updStatus, 'Update check error: ' + err.message, 'err');
+        }
+      }
+
+      async function applyUpdateFromUI() {
+        const src = (updInput && updInput.value || '').trim();
+        setStatus(updStatus, 'Applying update…', '');
+        try {
+          const res = await fetch('/api/update/apply', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(src ? { manifestSource: src } : {}),
+          });
+          if (!res.ok) { setStatus(updStatus, 'Apply failed: ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          if (!data.updated) {
+            setStatus(updStatus, 'Already up to date (v' + data.currentVersion + ').', 'ok');
+          } else {
+            setStatus(updStatus, 'Updated to v' + data.version + ' (SHA-256 verified). Restart ChemFlow to load the new bundle.', 'ok');
+            await loadUpdateStatus();
+          }
+        } catch (err) {
+          setStatus(updStatus, 'Apply error: ' + err.message, 'err');
+        }
+      }
+
+      async function rollbackUpdateFromUI() {
+        setStatus(updStatus, 'Rolling back to backup…', '');
+        try {
+          const res = await fetch('/api/update/rollback', { method: 'POST', headers: { Accept: 'application/json' } });
+          if (!res.ok) { setStatus(updStatus, 'Rollback failed: ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          setStatus(updStatus, 'Rolled back to v' + data.restoredVersion + '. Restart ChemFlow to load the restored bundle.', 'ok');
+          await loadUpdateStatus();
+        } catch (err) {
+          setStatus(updStatus, 'Rollback error: ' + err.message, 'err');
+        }
+      }
+
+      if (byId('btnCheckUpdate')) byId('btnCheckUpdate').addEventListener('click', checkUpdatesFromUI);
+      if (byId('btnApplyUpdate')) byId('btnApplyUpdate').addEventListener('click', applyUpdateFromUI);
+      if (byId('btnRollbackUpdate')) byId('btnRollbackUpdate').addEventListener('click', rollbackUpdateFromUI);
+      loadUpdateStatus();
+
+      // ---------- Column Internals Hydraulics ----------
+      const chStatus = byId('chStatus');
+      const chResult = byId('chResult');
+      async function runColumnHydraulics() {
+        const internals = (byId('chInternals') && byId('chInternals').value) || 'tray';
+        const payload = {
+          internals,
+          packing: (byId('chPacking') && byId('chPacking').value) || 'pall_ring_38',
+          vaporFlow_kg_s: Number(byId('chVaporFlow') && byId('chVaporFlow').value) || 5,
+          liquidFlow_kg_s: Number(byId('chLiquidFlow') && byId('chLiquidFlow').value) || 4,
+          nStages: Number(byId('chStages') && byId('chStages').value) || 15,
+        };
+        setStatus(chStatus, 'Rating ' + internals + ' column…', '');
+        if (chResult) chResult.innerHTML = '';
+        try {
+          const res = await fetch('/api/size/' + encodeURIComponent(internals === 'packed' ? 'packed_column' : 'sieve_tray'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) { setStatus(chStatus, 'Column rating failed (HTTP ' + res.status + '): ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          const rows = [
+            { label: 'Diameter', value: Number(data.diameter_m).toFixed(2) + ' m' },
+            { label: 'Height', value: Number(data.height_m ?? data.totalHeight_m).toFixed(1) + ' m' },
+            { label: 'Flooding', value: (Number(data.floodingFraction) * 100).toFixed(0) + '%' },
+            { label: 'Pressure drop', value: Number(data.totalPressureDrop_kPa).toFixed(2) + ' kPa' },
+            { label: 'Installed cost', value: '$' + Number(data.installedCost_USD).toLocaleString() },
+          ];
+          if (chResult) chResult.innerHTML = rows.map((r) => '<div class="pf-stat">' + esc(r.label) + '<strong>' + esc(r.value) + '</strong></div>').join('');
+          setStatus(chStatus, 'Completed ' + (data.equipment || internals) + ' rating.', 'ok');
+        } catch (err) {
+          setStatus(chStatus, 'Column rating request failed: ' + err.message, 'err');
+        }
+      }
+      if (byId('btnRunColumnHydraulics')) byId('btnRunColumnHydraulics').addEventListener('click', runColumnHydraulics);
+
+      // ---------- Relief Sizing & Blowdown Dynamics ----------
+      const rbStatus = byId('rbStatus');
+      const rbResult = byId('rbResult');
+      async function runBlowdown() {
+        const payload = {
+          V_m3: 10,
+          P0_Pa: (Number(byId('rbP0') && byId('rbP0').value) || 20) * 1e5,
+          T0_K: Number(byId('rbT0') && byId('rbT0').value) || 350,
+          orificeArea_m2: (Number(byId('rbArea') && byId('rbArea').value) || 500) * 1e-6,
+          tFinal_s: Number(byId('rbTFinal') && byId('rbTFinal').value) || 600,
+          P_final_Pa: 101325,
+        };
+        setStatus(rbStatus, 'Integrating vessel blowdown…', '');
+        if (rbResult) rbResult.innerHTML = '';
+        try {
+          const res = await fetch('/api/dynamics/blowdown', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) { setStatus(rbStatus, 'Blowdown failed (HTTP ' + res.status + '): ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          const rows = [
+            { label: 'Blowdown time', value: Number(data.blowdownTime_s).toFixed(1) + ' s' },
+            { label: 'Final pressure', value: Number(data.final.pressure_bar).toFixed(2) + ' bar' },
+            { label: 'Final temperature', value: Number(data.final.temperature_K).toFixed(1) + ' K' },
+            { label: 'Mass removed', value: (Number(data.massRemovedFraction) * 100).toFixed(1) + '%' },
+            { label: 'Energy closure', value: Number(data.energyClosureRelative).toExponential(1) },
+          ];
+          if (rbResult) rbResult.innerHTML = rows.map((r) => '<div class="pf-stat">' + esc(r.label) + '<strong>' + esc(r.value) + '</strong></div>').join('');
+          setStatus(rbStatus, 'Completed blowdown (' + data.steps + ' RK4 steps, ' + (data.reachedTargetPressure ? 'target reached' : 'tFinal reached') + ').', 'ok');
+        } catch (err) {
+          setStatus(rbStatus, 'Blowdown request failed: ' + err.message, 'err');
+        }
+      }
+      async function runReliefSizing() {
+        const payload = {
+          service: 'vapor',
+          massFlow_kg_s: 2,
+          T_K: Number(byId('rbT0') && byId('rbT0').value) || 350,
+          P1_Pa: (Number(byId('rbP0') && byId('rbP0').value) || 20) * 1e5,
+          P2_Pa: 101325,
+          MW_kg_kmol: 28.97,
+          k: 1.4,
+          Z: 0.95,
+        };
+        setStatus(rbStatus, 'Sizing API 520 relief valve…', '');
+        if (rbResult) rbResult.innerHTML = '';
+        try {
+          const res = await fetch('/api/safety/relief-sizing', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) { setStatus(rbStatus, 'Relief sizing failed (HTTP ' + res.status + '): ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          const rows = [
+            { label: 'Required area', value: Number(data.requiredArea_in2).toFixed(3) + ' in²' },
+            { label: 'Selected orifice', value: data.selectedOrifice ? (data.selectedOrifice.designation + ' (' + data.selectedOrifice.A_in2 + ' in²)') : '—' },
+            { label: 'Utilization', value: data.selectedOrifice ? (Number(data.selectedOrifice.utilization) * 100).toFixed(0) + '%' : '—' },
+            { label: 'Service', value: data.service || 'vapor' },
+          ];
+          if (rbResult) rbResult.innerHTML = rows.map((r) => '<div class="pf-stat">' + esc(r.label) + '<strong>' + esc(r.value) + '</strong></div>').join('');
+          setStatus(rbStatus, 'Completed API 520 relief sizing.', 'ok');
+        } catch (err) {
+          setStatus(rbStatus, 'Relief sizing request failed: ' + err.message, 'err');
+        }
+      }
+      if (byId('btnRunBlowdown')) byId('btnRunBlowdown').addEventListener('click', runBlowdown);
+      if (byId('btnRunReliefSizing')) byId('btnRunReliefSizing').addEventListener('click', runReliefSizing);
+
+      // ---------- HYSYS Import & CAPE-OPEN COM Status ----------
+      const hysysStatus = byId('hysysStatus');
+      const hysysResult = byId('hysysResult');
+      const capeOpenStatus = byId('capeOpenStatus');
+      async function importHysysFromUI() {
+        const input = byId('hysysFileInput');
+        const file = input && input.files && input.files[0];
+        if (!file) { setStatus(hysysStatus, 'Choose a HYSYS XML or .hscz file first.', 'err'); return; }
+        setStatus(hysysStatus, 'Importing ' + file.name + '…', '');
+        if (hysysResult) hysysResult.innerHTML = '';
+        try {
+          const res = await fetch('/api/import/hysys/flowsheet?filename=' + encodeURIComponent(file.name), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream', Accept: 'application/json' },
+            body: await file.arrayBuffer(),
+          });
+          if (!res.ok) { setStatus(hysysStatus, 'HYSYS import failed (HTTP ' + res.status + '): ' + await readError(res), 'err'); return; }
+          const data = await res.json();
+          const flow = data.flowsheet || {};
+          const rows = [
+            { label: 'Name', value: flow.name || '—' },
+            { label: 'Thermo', value: flow.thermoModel || '—' },
+            { label: 'Compounds', value: String((flow.compounds || []).length) },
+            { label: 'Units', value: String((flow.units || []).length) },
+            { label: 'Connections', value: String((flow.connections || []).length) },
+          ];
+          if (hysysResult) hysysResult.innerHTML = rows.map((r) => '<div class="pf-stat">' + esc(r.label) + '<strong>' + esc(r.value) + '</strong></div>').join('');
+          try { localStorage.setItem('chemflow_last_flowsheet', JSON.stringify(flow)); } catch (_) { /* ignore */ }
+          setStatus(hysysStatus, 'Imported ' + file.name + ' into editor flowsheet.', 'ok');
+        } catch (err) {
+          setStatus(hysysStatus, 'HYSYS import request failed: ' + err.message, 'err');
+        }
+      }
+      async function checkCapeOpenCom() {
+        setStatus(capeOpenStatus, 'Checking Windows COM CAPE-OPEN bridge…', '');
+        try {
+          const res = await fetch('/api/cape-open/com/status', { headers: { Accept: 'application/json' } });
+          if (!res.ok) { setStatus(capeOpenStatus, 'CAPE-OPEN COM status unavailable (HTTP ' + res.status + ').', 'err'); return; }
+          const data = await res.json();
+          const objects = Array.isArray(data.objects) ? data.objects : [];
+          setStatus(capeOpenStatus, 'COM bridge: ' + (data.status || 'unknown') + ' · PowerShell ' + (data.powershellAvailable ? 'yes' : 'no') + ' · COM ' + (data.comAvailable ? 'yes' : 'no') + ' · ' + objects.length + ' registered object(s).', data.comAvailable ? 'ok' : '');
+        } catch (err) {
+          setStatus(capeOpenStatus, 'CAPE-OPEN COM status request failed: ' + err.message, 'err');
+        }
+      }
+      if (byId('btnImportHysys')) byId('btnImportHysys').addEventListener('click', importHysysFromUI);
+      if (byId('btnCheckCapeOpenCom')) byId('btnCheckCapeOpenCom').addEventListener('click', checkCapeOpenCom);
+    })();
+  </script>
+</body>
+</html>

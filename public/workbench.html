@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ChemFlow Studio — Process Simulation Workbench (ASURA 2.0)</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  :root {
+    --wb-canvas: #060a13;
+    --wb-grid: rgba(148, 163, 184, 0.08);
+    --wb-node: #101a2e;
+    --wb-node-head: rgba(56, 189, 248, 0.08);
+    --wb-node-head-sel: rgba(56, 189, 248, 0.22);
+    --wb-node-border: rgba(148, 163, 184, 0.35);
+    --wb-node-id: #e8eef9;
+    --wb-node-type: #94a3b8;
+    --wb-node-meta: #2dd4bf;
+    --wb-tag-bg: #0c1220;
+    --wb-vapor: #38bdf8;
+    --wb-liquid: #2dd4bf;
+    --wb-two: #fb923c;
+    --wb-unsolved: #64748b;
+    --wb-overlay: rgba(12, 18, 32, 0.82);
+    --wb-overlay-strong: rgba(12, 18, 32, 0.92);
+    --wb-bg: #0b1220;
+  }
+
+  [data-theme="light"] {
+    --cf-bg: #eef2f7;
+    --cf-bg-elevated: #ffffff;
+    --cf-surface: #ffffff;
+    --cf-surface-2: #f1f5f9;
+    --cf-surface-hover: #e2e8f0;
+    --cf-border: rgba(15, 23, 42, 0.12);
+    --cf-border-strong: rgba(15, 23, 42, 0.24);
+    --cf-text: #0f172a;
+    --cf-text-secondary: #334155;
+    --cf-muted: #64748b;
+    --cf-accent: #0284c7;
+    --cf-accent-dim: rgba(2, 132, 199, 0.10);
+    --cf-teal: #0d9488;
+    --cf-teal-dim: rgba(13, 148, 136, 0.10);
+    --cf-good: #059669;
+    --cf-warn: #b45309;
+    --cf-bad: #dc2626;
+    --cf-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --wb-canvas: #f8fafc;
+    --wb-grid: rgba(15, 23, 42, 0.07);
+    --wb-node: #ffffff;
+    --wb-node-head: rgba(2, 132, 199, 0.08);
+    --wb-node-head-sel: rgba(2, 132, 199, 0.16);
+    --wb-node-border: rgba(15, 23, 42, 0.26);
+    --wb-node-id: #0f172a;
+    --wb-node-type: #475569;
+    --wb-node-meta: #0d9488;
+    --wb-tag-bg: #ffffff;
+    --wb-vapor: #0284c7;
+    --wb-liquid: #0d9488;
+    --wb-two: #ea580c;
+    --wb-unsolved: #64748b;
+    --wb-overlay: rgba(255, 255, 255, 0.86);
+    --wb-overlay-strong: rgba(255, 255, 255, 0.94);
+    --wb-bg: #e2e8f0;
+  }
+
+  [data-theme="light"] .cf-nav { background: rgba(248, 250, 252, 0.94); }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; font-family: var(--cf-font); background: var(--cf-bg); color: var(--cf-text); overflow: hidden; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 99px; }
+
+  .wb { display: grid; grid-template-rows: 54px 42px minmax(0, 1fr) 232px; height: 100vh; }
+  .wb .cf-nav { position: static; height: 54px; padding: 0 16px; gap: 14px; }
+  .wb .cf-brand { font-size: 14px; gap: 8px; }
+  .wb .cf-brand-mark { width: 24px; height: 24px; font-size: 12px; }
+  .wb .cf-nav-links { margin-left: 4px; gap: 2px; }
+  .wb .cf-nav-link { padding: 6px 10px; font-size: 12.5px; }
+  .wb .cf-nav-right { gap: 8px; }
+  .wb .cf-status-dot { font-size: 11px; padding: 5px 10px; }
+  .wb .cf-btn { height: 30px; padding: 0 11px; font-size: 11.5px; }
+
+  /* Row 2: Flowsheet Action Bar */
+  .actionbar {
+    display: flex; align-items: center; gap: 8px; padding: 0 16px;
+    background: var(--cf-bg-elevated); border-bottom: 1px solid var(--cf-border);
+    font-size: 12px; overflow-x: auto; white-space: nowrap;
+  }
+  .field { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .field > label { font-size: 10px; letter-spacing: 0.07em; color: var(--cf-muted); text-transform: uppercase; font-weight: 650; }
+  select, input[type="text"], input[type="number"] {
+    height: 30px; background: var(--cf-surface); color: var(--cf-text);
+    border: 1px solid var(--cf-border-strong); border-radius: 6px;
+    padding: 0 8px; font-size: 12px; font-family: var(--cf-font); outline: none;
+  }
+  select:focus, input:focus { border-color: var(--cf-accent); }
+  #eosSelect { min-width: 172px; }
+  #fsSelect { min-width: 214px; }
+  .btn {
+    height: 30px; background: var(--cf-surface-2); color: var(--cf-text);
+    border: 1px solid var(--cf-border-strong); border-radius: 6px;
+    padding: 0 11px; font-size: 11.5px; font-weight: 550; cursor: pointer; white-space: nowrap;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .btn:hover { border-color: var(--cf-accent); background: var(--cf-surface-hover); }
+  .btn.primary { background: var(--cf-accent); border-color: var(--cf-accent); color: #06121d; font-weight: 700; }
+  .btn.primary:hover { filter: brightness(1.08); background: var(--cf-accent); }
+  .btn.active { background: var(--cf-accent-dim); border-color: var(--cf-accent); color: var(--cf-accent); }
+  .chk { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--cf-text-secondary); cursor: pointer; flex-shrink: 0; }
+  .chk input { accent-color: var(--cf-accent); margin: 0; }
+  .sep { width: 1px; height: 20px; background: var(--cf-border); margin: 0 4px; flex-shrink: 0; }
+  .spacer { flex: 1; min-width: 8px; }
+
+  /* Row 3: Three-column workspace */
+  .mid { display: grid; grid-template-columns: 236px minmax(0, 1fr) 286px; min-height: 0; }
+  @media (max-width: 1160px) { .mid { grid-template-columns: 204px minmax(0, 1fr) 252px; } }
+  @media (max-width: 900px) { .mid { grid-template-columns: 184px minmax(0, 1fr); } .right { display: none; } }
+
+  /* Left Palette / Object Tree */
+  .left { background: var(--cf-surface); border-right: 1px solid var(--cf-border); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .side-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--cf-border); flex-shrink: 0; }
+  .side-tab {
+    height: 36px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+    background: none; border: none; border-bottom: 2px solid transparent; color: var(--cf-muted); cursor: pointer;
+    font-family: var(--cf-font);
+  }
+  .side-tab:hover { color: var(--cf-text); }
+  .side-tab.active { color: var(--cf-accent); border-bottom-color: var(--cf-accent); background: var(--cf-accent-dim); }
+  .pal-scroll { overflow-y: auto; padding: 10px 10px 12px; flex: 1; min-height: 0; }
+  .pal-search { width: 100%; margin-bottom: 4px; height: 28px; font-size: 11.5px; }
+  .pal-group {
+    font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--cf-muted); margin: 12px 0 6px;
+  }
+  .pal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pal-tile {
+    background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); border-radius: 8px;
+    padding: 9px 4px 8px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s;
+    color: var(--cf-text-secondary); font-size: 10.5px; font-weight: 550; line-height: 1.25;
+  }
+  .pal-tile:hover { border-color: var(--cf-accent); background: var(--cf-accent-dim); color: var(--cf-text); }
+  .pal-tile .ic { display: block; font-size: 14px; line-height: 1; color: var(--cf-accent); margin-bottom: 5px; }
+  .tree-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding: 5px 7px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .tree-row:hover { background: var(--cf-surface-2); }
+  .tree-row.active { background: var(--cf-accent-dim); border-color: rgba(56, 189, 248, 0.28); }
+  .tree-row .t-id { font-family: var(--cf-mono); font-weight: 600; color: var(--cf-text); }
+  .tree-row .t-meta { font-size: 10px; color: var(--cf-muted); text-align: right; }
+  .tree-row.static { cursor: default; }
+  .tree-row.static:hover { background: transparent; }
+  .legend-box {
+    border-top: 1px solid var(--cf-border); padding: 9px 11px; font-size: 10px; color: var(--cf-text-secondary);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; flex-shrink: 0;
+  }
+  .lg { display: inline-flex; align-items: center; gap: 5px; }
+  .lg i { width: 12px; height: 2px; display: inline-block; border-radius: 2px; }
+
+  /* Center CAD Canvas */
+  .canvas-wrap {
+    position: relative; background-color: var(--wb-canvas);
+    background-image:
+      linear-gradient(var(--wb-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--wb-grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    overflow: hidden; min-width: 0; min-height: 0;
+  }
+  #pfdSvg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+  #pfdSvg:active { cursor: grabbing; }
+
+  .view-bar {
+    position: absolute; left: 12px; top: 12px; z-index: 2;
+    display: flex; align-items: center; gap: 4px; padding: 4px;
+    background: var(--wb-overlay); border: 1px solid var(--cf-border-strong);
+    border-radius: 8px; backdrop-filter: blur(8px);
+  }
+  .vbtn {
+    height: 26px; padding: 0 9px; border-radius: 5px; border: 1px solid transparent;
+    background: transparent; color: var(--cf-text-secondary); font-family: var(--cf-font);
+    font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .vbtn:hover { color: var(--cf-text); background: var(--cf-surface-2); }
+  .vbtn.active { color: var(--cf-accent); background: var(--cf-accent-dim); border-color: rgba(56, 189, 248, 0.32); }
+  .vsep { width: 1px; height: 18px; background: var(--cf-border); margin: 0 2px; }
+  #zoomLbl { min-width: 40px; text-align: center; font-family: var(--cf-mono); font-size: 10.5px; color: var(--cf-text-secondary); }
+
+  .canvas-hint {
+    position: absolute; left: 12px; bottom: 12px; z-index: 2; font-family: var(--cf-mono); font-size: 10px;
+    color: var(--cf-muted); background: var(--wb-overlay); border: 1px solid var(--cf-border);
+    border-radius: 6px; padding: 5px 9px; pointer-events: none;
+  }
+  .title-block {
+    position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 236px; font-family: var(--cf-mono);
+    background: var(--wb-overlay-strong); border: 1px solid var(--cf-border-strong); border-radius: 7px; overflow: hidden;
+  }
+  .tb-row { display: flex; justify-content: space-between; gap: 8px; padding: 5px 9px; font-size: 9.5px; border-bottom: 1px solid var(--cf-border); color: var(--cf-text-secondary); }
+  .tb-row:last-child { border-bottom: none; }
+  .tb-head { font-weight: 700; color: var(--cf-text); background: var(--cf-accent-dim); }
+  @media (max-width: 1160px) { .title-block { width: 210px; } .canvas-hint { display: none; } }
+
+  /* PFD SVG nodes & streams */
+  .unit-node { cursor: pointer; }
+  .unit-node .u-box { fill: var(--wb-node); stroke: var(--wb-node-border); stroke-width: 1.2; transition: stroke 0.15s; }
+  .unit-node .u-head { fill: var(--wb-node-head); }
+  .unit-node .u-id { fill: var(--wb-node-id); font: 700 11px var(--cf-mono); }
+  .unit-node .u-type { fill: var(--wb-node-type); font: 10.5px var(--cf-font); }
+  .unit-node .u-meta { fill: var(--wb-node-meta); font: 9.5px var(--cf-mono); }
+  .unit-node .u-dot { fill: var(--cf-good); }
+  .unit-node:hover .u-box { stroke: var(--cf-accent); }
+  .unit-node.sel .u-box { stroke: var(--cf-accent); stroke-width: 2.2; }
+  .unit-node.sel .u-head { fill: var(--wb-node-head-sel); }
+  .stream-tag-bg { fill: var(--wb-tag-bg); }
+  .stream-tag { font: 9.5px var(--cf-mono); }
+
+  /* Right Inspector */
+  .right { background: var(--cf-surface); border-left: 1px solid var(--cf-border); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .insp-head {
+    height: 36px; padding: 0 12px; border-bottom: 1px solid var(--cf-border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--cf-muted);
+  }
+  #inspSubtitle { color: var(--cf-text-secondary); text-transform: none; font-weight: 550; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .insp-scroll { overflow-y: auto; padding: 10px 12px 14px; flex: 1; min-height: 0; display: grid; gap: 10px; align-content: start; }
+  .insp-card { background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); border-radius: 10px; padding: 10px 12px; }
+  .insp-card h4 { margin: 0 0 8px; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cf-muted); }
+  .kv { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 11px; }
+  .kv span:first-child { color: var(--cf-text-secondary); }
+  .kv span:last-child { font-family: var(--cf-mono); font-weight: 600; color: var(--cf-text); text-align: right; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip {
+    font-size: 10px; padding: 3px 7px; border-radius: 5px;
+    border: 1px solid var(--cf-border); background: var(--cf-surface-2); color: var(--cf-text-secondary);
+  }
+
+  /* Row 4: Bottom Analysis Dock */
+  .dock { background: var(--cf-surface); border-top: 1px solid var(--cf-border); display: flex; flex-direction: column; min-height: 0; }
+  .dock-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 12px; border-bottom: 1px solid var(--cf-border); background: var(--cf-bg-elevated); flex-shrink: 0;
+  }
+  .dock-tabs, .dock-sub { display: flex; align-items: center; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+  .dock-tabs::-webkit-scrollbar, .dock-sub::-webkit-scrollbar { display: none; }
+  .dtab {
+    height: 28px; padding: 0 11px; border-radius: 6px; border: 1px solid transparent; background: transparent;
+    color: var(--cf-text-secondary); font-family: var(--cf-font); font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .dtab:hover { color: var(--cf-text); background: rgba(148, 163, 184, 0.09); }
+  .dtab.active { background: var(--cf-accent-dim); color: var(--cf-accent); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.26) inset; }
+  .dock-sub { padding-left: 10px; border-left: 1px solid var(--cf-border); }
+  .dock-sub.hidden { display: none; }
+  .dsub {
+    height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid transparent; background: transparent;
+    color: var(--cf-muted); font-family: var(--cf-font); font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .dsub:hover { color: var(--cf-text); background: rgba(148, 163, 184, 0.08); }
+  .dsub.active { color: var(--cf-teal); background: var(--cf-teal-dim); box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.28) inset; }
+  .dock-body { flex: 1; overflow: auto; padding: 10px 14px; min-height: 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--cf-border); white-space: nowrap; }
+  th { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cf-muted); font-weight: 700; }
+  td.num, th.num { text-align: right; font-family: var(--cf-mono); font-variant-numeric: tabular-nums; }
+  tbody tr:hover { background: var(--cf-accent-dim); }
+  .phase-b { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 18px; border-radius: 99px; font-size: 9.5px; font-weight: 700; font-family: var(--cf-mono); }
+  .phase-b.V { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+  .phase-b.L { background: rgba(45, 212, 191, 0.16); color: #2dd4bf; }
+  .phase-b.P2 { background: rgba(251, 146, 60, 0.16); color: #fb923c; }
+  .dock-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 8px; }
+  .dstat { background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); border-radius: 8px; padding: 9px 12px; min-width: 0; }
+  .dstat .l { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cf-muted); font-weight: 650; }
+  .dstat .v { font-size: 15px; font-weight: 700; font-family: var(--cf-mono); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty-note { padding: 10px 2px; color: var(--cf-text-secondary); font-size: 12px; line-height: 1.5; }
+  .empty-note code { font-family: var(--cf-mono); font-size: 11px; color: var(--cf-cyan); }
+
+  /* AI Assistant drawer */
+  .btn.ai { border-color: rgba(139, 92, 246, 0.55); background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(45, 212, 191, 0.12)); }
+  .btn.ai:hover { border-color: #a78bfa; }
+  .ai-drawer-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(2, 6, 23, 0.55); backdrop-filter: blur(3px); display: none; }
+  .ai-drawer-backdrop.open { display: block; }
+  .ai-drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 81; width: min(480px, 96vw);
+    background: var(--cf-surface); border-left: 1px solid var(--cf-border-strong);
+    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.4); display: flex; flex-direction: column;
+    transform: translateX(102%); transition: transform 0.22s ease;
+  }
+  .ai-drawer.open { transform: translateX(0); }
+  .ai-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--cf-border); flex-shrink: 0; }
+  .ai-drawer-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .ai-drawer-head .sub { font-size: 10.5px; color: var(--cf-muted); font-family: var(--cf-mono); }
+  .ai-drawer-close { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--cf-border); background: var(--cf-surface-2); color: var(--cf-text); cursor: pointer; font-size: 16px; line-height: 1; }
+  .ai-drawer-close:hover { border-color: var(--cf-accent); }
+  .ai-tabs { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--cf-border); flex-shrink: 0; }
+  .ai-tab { height: 30px; padding: 0 12px; border: 1px solid transparent; border-bottom: 2px solid transparent; background: transparent; color: var(--cf-muted); font-family: var(--cf-font); font-size: 12px; font-weight: 650; cursor: pointer; border-radius: 6px 6px 0 0; }
+  .ai-tab:hover { color: var(--cf-text); }
+  .ai-tab.active { color: var(--cf-accent); border-bottom-color: var(--cf-accent); background: var(--cf-accent-dim); }
+  .ai-pane { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 14px; }
+  .ai-pane.active { display: flex; flex-direction: column; }
+  .ai-pane-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  .ai-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 11px; color: var(--cf-muted); flex-shrink: 0; }
+  .ai-chip { font-family: var(--cf-mono); font-size: 10px; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--cf-border-strong); background: var(--cf-bg-elevated); color: var(--cf-text-secondary); }
+  .ai-chip.ai { border-color: rgba(139, 92, 246, 0.55); color: #c4b5fd; }
+  .ai-chip.local { border-color: var(--cf-warn); color: var(--cf-warn); }
+  .ai-summary { font-size: 12px; color: var(--cf-text-secondary); line-height: 1.55; background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); border-radius: 9px; padding: 10px 12px; margin-bottom: 10px; }
+  .ai-empty { font-size: 12px; color: var(--cf-muted); padding: 18px 4px; line-height: 1.55; }
+  .ai-suggestion { border: 1px solid var(--cf-border); border-left: 3px solid var(--cf-border-strong); border-radius: 9px; padding: 10px 12px; margin-bottom: 8px; background: var(--cf-bg-elevated); }
+  .ai-suggestion.sev-high { border-left-color: var(--cf-bad); }
+  .ai-suggestion.sev-medium { border-left-color: var(--cf-warn); }
+  .ai-suggestion.sev-low { border-left-color: var(--cf-good); }
+  .ai-suggestion h5 { margin: 0 0 4px; font-size: 12.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ai-sev { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; }
+  .sev-high .ai-sev { background: rgba(248, 113, 113, 0.18); color: var(--cf-bad); }
+  .sev-medium .ai-sev { background: rgba(251, 191, 36, 0.18); color: var(--cf-warn); }
+  .sev-low .ai-sev { background: rgba(52, 211, 153, 0.16); color: var(--cf-good); }
+  .ai-suggestion p { margin: 3px 0; font-size: 11.5px; color: var(--cf-text-secondary); line-height: 1.5; }
+  .ai-suggestion p strong { color: var(--cf-text); font-weight: 650; }
+  .ai-sug-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+  .ai-target { font-family: var(--cf-mono); font-size: 10.5px; color: var(--cf-muted); }
+  .ai-warning { font-size: 11px; color: var(--cf-warn); background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 7px; padding: 7px 10px; margin-bottom: 10px; }
+  .ai-changes { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 10px; }
+  .ai-changes th, .ai-changes td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--cf-border); }
+  .ai-changes th { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cf-muted); }
+  .ai-changes td.mono { font-family: var(--cf-mono); }
+  .ai-chat-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 10px; }
+  .ai-msg { max-width: 90%; padding: 8px 11px; border-radius: 10px; font-size: 12px; line-height: 1.55; white-space: pre-wrap; }
+  .ai-msg.user { align-self: flex-end; background: var(--cf-accent-dim); border: 1px solid rgba(56, 189, 248, 0.32); color: var(--cf-text); }
+  .ai-msg.bot { align-self: flex-start; background: var(--cf-bg-elevated); border: 1px solid var(--cf-border); color: var(--cf-text-secondary); }
+  .ai-msg.bot .ai-msg-actions { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .ai-msg.pending { font-style: italic; color: var(--cf-muted); }
+  .ai-chat-form { display: flex; gap: 6px; margin-top: 8px; flex-shrink: 0; }
+  .ai-chat-form input { flex: 1; height: 32px; background: var(--cf-surface); color: var(--cf-text); border: 1px solid var(--cf-border-strong); border-radius: 7px; padding: 0 9px; font-size: 12px; font-family: var(--cf-font); }
+  .ai-quick { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; flex-shrink: 0; }
+  .ai-quick button { font-size: 10.5px; padding: 4px 8px; border-radius: 99px; border: 1px solid var(--cf-border); background: var(--cf-bg-elevated); color: var(--cf-text-secondary); cursor: pointer; }
+  .ai-quick button:hover { border-color: var(--cf-accent); color: var(--cf-text); }
+  .ai-pane-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-shrink: 0; }
+  .ai-spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--cf-border-strong); border-top-color: var(--cf-accent); border-radius: 50%; animation: aiSpin 0.7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes aiSpin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wb">
+  <!-- Row 1: Global Navigation (identical to all other pages) -->
+  <nav class="cf-nav">
+    <a class="cf-brand" href="/workbench.html"><span class="cf-brand-mark">C</span>ChemFlow Studio<span class="cf-brand-badge">ASURA 2.0</span></a>
+    <div class="cf-nav-links">
+      <a class="cf-nav-link active" href="/workbench.html">Workbench</a>
+      <a class="cf-nav-link" href="/index.html">Analytics</a>
+      <a class="cf-nav-link" href="/flowsheet_editor.html">Flowsheet Editor</a>
+      <a class="cf-nav-link" href="/viewer3d.html">3D Viewer</a>
+      <a class="cf-nav-link" href="/dashboard.html">Overview</a>
+    </div>
+    <div class="cf-nav-right">
+      <span class="cf-status-dot solving" id="statusPill">Loading…</span>
+      <button class="cf-btn" id="btnTheme" title="Toggle light / dark CAD theme">Light CAD</button>
+    </div>
+  </nav>
+
+  <!-- Row 2: Flowsheet Action Bar -->
+  <div class="actionbar">
+    <div class="field">
+      <label for="eosSelect">EOS</label>
+      <select id="eosSelect">
+        <option value="PR">PR — Peng-Robinson</option>
+        <option value="SRK">SRK — Soave-Redlich-Kwong</option>
+        <option value="NRTL-RK">NRTL-RK (Non-Ideal)</option>
+        <option value="eNRTL">eNRTL (Electrolytes)</option>
+        <option value="ideal">Ideal — Raoult's Law</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fsSelect">Flowsheet</label>
+      <select id="fsSelect">
+        <option value="mixed">Mixed-Domain Recycle Plant (4 units)</option>
+        <option value="demo">Demo Plant HEN &amp; Water (5 units)</option>
+      </select>
+    </div>
+    <button class="btn primary" id="btnSolve">▶ Solve</button>
+    <label class="chk"><input type="checkbox" id="chkAuto" checked /> Auto</label>
+    <button class="btn ai" id="btnAIBar" title="Open ChemFlow AI assistant">✦ AI</button>
+    <div class="spacer"></div>
+    <span class="sep"></span>
+    <button class="btn" id="btnCsv">CSV</button>
+    <button class="btn" id="btnSvg">SVG</button>
+    <label class="btn" style="cursor:pointer;">
+      Import DWSIM
+      <input type="file" id="dwsimInput" accept=".dwxmz,.xml,.dwxm" style="display:none" />
+    </label>
+  </div>
+
+  <!-- Row 3: Left Palette | Center CAD Canvas | Right Inspector -->
+  <div class="mid">
+    <aside class="left">
+      <div class="side-tabs">
+        <button class="side-tab active" data-side="palette">Unit Palette</button>
+        <button class="side-tab" data-side="tree">Object Tree</button>
+      </div>
+      <div class="pal-scroll" id="sidePalette">
+        <input class="pal-search" id="palFilter" type="text" placeholder="Filter unit operations…" />
+        <div class="pal-group">Sources</div>
+        <div class="pal-grid"><div class="pal-tile" data-add="feed"><span class="ic">⇥</span>Feed</div><div class="pal-tile" data-add="product"><span class="ic">⇤</span>Product</div></div>
+        <div class="pal-group">Mixers &amp; Separation</div>
+        <div class="pal-grid">
+          <div class="pal-tile" data-add="mixer"><span class="ic">▷</span>Mixer</div>
+          <div class="pal-tile" data-add="flash_separator"><span class="ic">▭</span>Flash</div>
+          <div class="pal-tile" data-add="distillation"><span class="ic">▮</span>MESH Col</div>
+          <div class="pal-tile" data-add="water_treatment"><span class="ic">◈</span>Water Treat</div>
+        </div>
+        <div class="pal-group">Heat &amp; Pressure</div>
+        <div class="pal-grid">
+          <div class="pal-tile" data-add="pump"><span class="ic">◉</span>Pump</div>
+          <div class="pal-tile" data-add="heater"><span class="ic">♨</span>Heater</div>
+          <div class="pal-tile" data-add="condenser"><span class="ic">❄</span>Condenser</div>
+          <div class="pal-tile" data-add="evaporator"><span class="ic">△</span>Evaporator</div>
+        </div>
+        <div class="pal-group">ASURA 2.0 Specialty</div>
+        <div class="pal-grid">
+          <div class="pal-tile" data-add="pem_electrolyzer"><span class="ic">⚡</span>PEM Elec</div>
+          <div class="pal-tile" data-add="materials"><span class="ic">⬢</span>Smelter</div>
+        </div>
+      </div>
+      <div class="pal-scroll" id="sideTree" style="display:none"></div>
+      <div class="legend-box">
+        <span class="lg"><i style="background:var(--wb-vapor)"></i>Vapour</span>
+        <span class="lg"><i style="background:var(--wb-liquid)"></i>Liquid</span>
+        <span class="lg"><i style="background:var(--wb-two)"></i>2-Phase</span>
+        <span class="lg"><i style="background:var(--wb-unsolved)"></i>Unsolved</span>
+      </div>
+    </aside>
+
+    <main class="canvas-wrap" id="canvasWrap">
+      <svg id="pfdSvg" viewBox="0 0 1100 500" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="view-bar" role="toolbar" aria-label="Canvas view controls">
+        <button class="vbtn active" id="btnOrtho" title="Orthogonal pipe routing">Ortho</button>
+        <button class="vbtn active" id="btnTags" title="Show stream tags">Tags</button>
+        <span class="vsep"></span>
+        <button class="vbtn" id="btnZoomOut" title="Zoom out">−</button>
+        <span id="zoomLbl">100%</span>
+        <button class="vbtn" id="btnZoomIn" title="Zoom in">+</button>
+        <button class="vbtn" id="btnZoomFit" title="Fit flowsheet to view">Fit</button>
+      </div>
+      <div class="canvas-hint">Drag to pan · Scroll to zoom · R solve</div>
+      <div class="title-block">
+        <div class="tb-row tb-head"><span>CHEMFLOW · ASURA 2.0</span><span id="tbStatus">SOLVING</span></div>
+        <div class="tb-row"><span id="tbMeta">EOS: PR · 4 Units · 4 Streams</span><span id="tbZoom">ZOOM 100%</span></div>
+      </div>
+    </main>
+
+    <aside class="right">
+      <div class="insp-head"><span>Property Inspector</span><span id="inspSubtitle">Flowsheet Summary</span></div>
+      <div class="insp-scroll" id="inspector"></div>
+    </aside>
+  </div>
+
+  <!-- Row 4: Bottom Analysis Dock -->
+  <section class="dock">
+    <div class="dock-head">
+      <div class="dock-tabs">
+        <button class="dtab active" data-dock="flowsheet">Flowsheet</button>
+        <button class="dtab" data-dock="thermo">Thermo</button>
+        <button class="dtab" data-dock="energy">Energy &amp; Pinch</button>
+        <button class="dtab" data-dock="optimise">Optimise</button>
+        <button class="dtab" data-dock="safety">Cost &amp; Safety</button>
+        <button class="dtab" data-dock="slab">S-Tier Lab</button>
+        <button class="dtab" data-dock="deliverables">Deliverables</button>
+      </div>
+      <div class="dock-sub" id="dockSub">
+        <button class="dsub active" data-sub="streams">Streams</button>
+        <button class="dsub" data-sub="equipment">Equipment</button>
+        <button class="dsub" data-sub="domains">10 Domains</button>
+        <button class="dsub" data-sub="dwsim">DWSIM Engine</button>
+      </div>
+    </div>
+    <div class="dock-body" id="dockBody"></div>
+  </section>
+</div>
+
+<!-- AI Assistant drawer -->
+<div class="ai-drawer-backdrop" id="aiBackdrop"></div>
+<aside class="ai-drawer" id="aiDrawer" role="dialog" aria-modal="true" aria-label="ChemFlow AI assistant">
+  <div class="ai-drawer-head">
+    <h3>✦ ChemFlow AI <span class="sub" id="aiModelLabel">connecting…</span></h3>
+    <button class="ai-drawer-close" id="aiDrawerClose" aria-label="Close AI assistant">×</button>
+  </div>
+  <div class="ai-tabs" role="tablist" aria-label="AI modes">
+    <button class="ai-tab active" data-ai-tab="suggest" role="tab" aria-selected="true">Suggestions</button>
+    <button class="ai-tab" data-ai-tab="optimize" role="tab" aria-selected="false">Optimize</button>
+    <button class="ai-tab" data-ai-tab="chat" role="tab" aria-selected="false">Chat</button>
+  </div>
+
+  <div class="ai-pane active" id="ai-pane-suggest" role="tabpanel">
+    <div class="ai-meta" id="ai-suggest-meta"></div>
+    <div class="ai-pane-scroll" id="ai-suggest-body"><div class="ai-empty">Click <strong>Analyse Flowsheet</strong> to get AI-powered suggestions for safety, energy efficiency, missing streams and operating conditions.</div></div>
+    <div class="ai-pane-actions"><button class="btn ai" id="aiSuggestRun">✦ Analyse Flowsheet</button></div>
+  </div>
+
+  <div class="ai-pane" id="ai-pane-optimize" role="tabpanel">
+    <div class="ai-meta" id="ai-optimize-meta"></div>
+    <div class="ai-pane-scroll" id="ai-optimize-body"><div class="ai-empty">Click <strong>Generate Optimization Plan</strong> to get safe operating-point improvements for the active flowsheet.</div></div>
+    <div class="ai-pane-actions">
+      <button class="btn primary" id="aiOptimizeApplyAll" style="display:none">Apply All Changes</button>
+      <button class="btn ai" id="aiOptimizeRun">⚡ Generate Plan</button>
+    </div>
+  </div>
+
+  <div class="ai-pane" id="ai-pane-chat" role="tabpanel">
+    <div class="ai-chat-log" id="ai-chat-log" aria-live="polite"></div>
+    <div class="ai-quick">
+      <button data-ai-quick="What are the biggest safety risks in this flowsheet?">Safety risks</button>
+      <button data-ai-quick="Suggest heat integration opportunities for this flowsheet.">Heat integration</button>
+      <button data-ai-quick="Check mass balance and missing streams.">Mass balance</button>
+    </div>
+    <form class="ai-chat-form" id="ai-chat-form">
+      <input id="ai-chat-input" type="text" placeholder="Ask about the flowsheet…" aria-label="Message to ChemFlow AI" autocomplete="off" />
+      <button class="btn ai" id="ai-chat-send" type="submit">Send</button>
+    </form>
+  </div>
+</aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => (n === null || n === undefined || !Number.isFinite(Number(n))) ? '—' : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const money = (n) => (n === null || n === undefined || !Number.isFinite(Number(n))) ? '—' : '$' + Math.round(Number(n)).toLocaleString();
+
+const S = {
+  dock: 'flowsheet', sub: 'streams', zoom: 1, panX: 0, panY: 0, ortho: true, tags: true,
+  selected: null, dwsimResult: null,
+  fs: null, plant: null, hen: null, water: null, econ: null, pareto: null,
+  safety: null, lca: null, circular: null, ro: null, ctrl: null, uq: null, domains: null, bench: null,
+};
+
+function themeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = (name, fallback) => (cs.getPropertyValue(name).trim() || fallback);
+  return {
+    vapor: g('--wb-vapor', '#38bdf8'),
+    liquid: g('--wb-liquid', '#2dd4bf'),
+    two: g('--wb-two', '#fb923c'),
+    unsolved: g('--wb-unsolved', '#64748b'),
+    accent: g('--cf-accent', '#38bdf8'),
+    good: g('--cf-good', '#34d399'),
+    warn: g('--cf-warn', '#fbbf24'),
+  };
+}
+const phaseKey = (p) => p === 'vapor' ? 'vapor' : p === 'two-phase' ? 'two' : p === 'unsolved' ? 'unsolved' : 'liquid';
+const phaseBadge = (p) => p === 'vapor' ? '<span class="phase-b V">V</span>' : p === 'two-phase' ? '<span class="phase-b P2">2P</span>' : '<span class="phase-b L">L</span>';
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} HTTP ${r.status}`);
+  return r.json();
+}
+
+function downloadCSV(name, headers, rows) {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const blob = new Blob([[headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function getLayout() {
+  const overlay = window.__cfAIOverlay || (() => ({}));
+  const applyOverlay = (n) => {
+    const o = overlay(n.id);
+    if (!o) return n;
+    const out = { ...n };
+    if (o.flowRate !== undefined) out.m_dot = o.flowRate;
+    if (o.temp !== undefined) out.T = o.temp + 273.15;
+    if (o.pressure !== undefined) out.P = o.pressure;
+    return out;
+  };
+  if ($('fsSelect').value === 'demo' && S.plant) {
+    const nodes = S.plant.units.map((u, i) => ({
+      id: u.name, type: u.type, domain: 'demo', T: u.T, P: u.P, m_dot: u.m_dot, duty: u.duty, power: u.power,
+      x: 130 + i * 200, y: 220,
+    }));
+    const edges = nodes.slice(0, -1).map((n, i) => ({
+      id: `S${i + 1}`, from: n.id, to: nodes[i + 1].id, T_K: n.T, P_Pa: (n.P || 1) * 1e5, m_dot_kg_s: n.m_dot, phase: 'liquid',
+    }));
+    return { nodes: nodes.map(applyOverlay), edges };
+  }
+  const pos = { 'M-101': [140, 210], 'FL-101': [380, 210], 'WT-101': [640, 210], 'EL-101': [900, 210] };
+  const nodes = (S.fs?.nodes || []).map((n, i) => ({
+    ...n, x: (pos[n.id]?.[0] ?? 150 + i * 220), y: (pos[n.id]?.[1] ?? 210),
+  }));
+  const edges = (S.fs?.edges || []).map((e) => {
+    const st = S.fs?.streams?.[e.id] || {};
+    return { ...e, ...st };
+  });
+  return { nodes: nodes.map(applyOverlay), edges };
+}
+
+function renderPFD() {
+  const { nodes, edges } = getLayout();
+  const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  const C = themeColors();
+  const colOf = { vapor: C.vapor, liquid: C.liquid, two: C.two, unsolved: C.unsolved };
+
+  const vbW = 1100 / S.zoom, vbH = 500 / S.zoom;
+  const vbX = (1100 - vbW) / 2 - S.panX, vbY = (500 - vbH) / 2 - S.panY;
+  $('pfdSvg').setAttribute('viewBox', `${vbX} ${vbY} ${vbW} ${vbH}`);
+  $('zoomLbl').textContent = Math.round(S.zoom * 100) + '%';
+  $('tbZoom').textContent = `ZOOM ${Math.round(S.zoom * 100)}%`;
+
+  let s = `<defs>${Object.entries(colOf).map(([k, c]) => `<marker id="arr-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="${c}"/></marker>`).join('')}</defs>`;
+
+  edges.forEach((e) => {
+    const a = byId[e.from], b = byId[e.to];
+    if (!a || !b) return;
+    const pk = phaseKey(e.phase);
+    const col = colOf[pk];
+    let d;
+    if (e.isTear || b.x < a.x) {
+      d = `M${a.x + 74},${a.y + 30} L${a.x + 74},${a.y + 120} L${b.x + 74},${a.y + 120} L${b.x + 74},${b.y + 62}`;
+    } else if (S.ortho) {
+      const mx = (a.x + 148 + b.x) / 2;
+      d = `M${a.x + 148},${a.y + 31} L${mx},${a.y + 31} L${mx},${b.y + 31} L${b.x},${b.y + 31}`;
+    } else {
+      d = `M${a.x + 148},${a.y + 31} L${b.x},${b.y + 31}`;
+    }
+    s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${e.isTear ? 1.9 : 2.2}" stroke-dasharray="${e.isTear ? '6 4' : ''}" marker-end="url(#arr-${pk})" opacity="0.92"/>`;
+    if (S.tags) {
+      const lx = e.isTear ? (a.x + b.x) / 2 + 74 : (a.x + 148 + b.x) / 2;
+      const ly = e.isTear ? a.y + 114 : (a.y + b.y) / 2 + 22;
+      s += `<rect class="stream-tag-bg" x="${lx - 30}" y="${ly - 10}" width="60" height="16" rx="4" stroke="${col}" stroke-opacity="0.5"/>`;
+      s += `<text class="stream-tag" x="${lx}" y="${ly + 1}" text-anchor="middle" fill="${col}">${e.id.split('_')[0]}${e.isTear ? ' ↺' : ''}</text>`;
+    }
+  });
+
+  nodes.forEach((n) => {
+    const sel = S.selected === n.id;
+    s += `<g class="unit-node${sel ? ' sel' : ''}" data-id="${n.id}" transform="translate(${n.x},${n.y})">
+      <rect class="u-box" width="148" height="62" rx="8"/>
+      <rect class="u-head" width="148" height="20" rx="8"/>
+      <rect class="u-head" width="148" height="10" y="10" rx="0"/>
+      <text class="u-id" x="10" y="13.5">${n.id}</text>
+      <circle class="u-dot" cx="136" cy="10" r="3.5"/>
+      <text class="u-type" x="10" y="37">${(n.type || '').replace(/_/g, ' ')}</text>
+      <text class="u-meta" x="10" y="52">${n.domain || 'chemflow'}${n.T ? ` · ${n.T.toFixed(0)}K` : ''}</text>
+    </g>`;
+  });
+
+  $('pfdSvg').innerHTML = s;
+  $('pfdSvg').querySelectorAll('.unit-node').forEach((g) => {
+    g.onclick = (ev) => { ev.stopPropagation(); S.selected = g.dataset.id; renderPFD(); renderInspector(); };
+  });
+  $('tbMeta').textContent = `EOS: ${$('eosSelect').value} · ${nodes.length} Units · ${edges.length} Streams`;
+  renderObjectTree(nodes, edges);
+}
+
+function renderObjectTree(nodes, edges) {
+  $('sideTree').innerHTML = `
+    <div class="pal-group">Units (${nodes.length})</div>
+    ${nodes.map((n) => `<div class="tree-row${S.selected === n.id ? ' active' : ''}" data-unit-id="${n.id}"><span class="t-id">${n.id}</span><span class="t-meta">${(n.type || '').replace(/_/g, ' ')}</span></div>`).join('')}
+    <div class="pal-group">Streams (${edges.length})</div>
+    ${edges.map((e) => `<div class="tree-row static"><span class="t-id">${e.id.split('_')[0]}</span><span class="t-meta">${e.from} → ${e.to}</span></div>`).join('')}`;
+}
+
+function renderInspector() {
+  const { nodes, edges } = getLayout();
+  const sel = nodes.find((n) => n.id === S.selected);
+  const compList = ['Water', 'n-Hexane', 'Toluene', 'Hydrogen', 'Oxygen', 'Methane', 'Benzene'];
+  if (sel) {
+    $('inspSubtitle').textContent = sel.id;
+    $('inspector').innerHTML = `
+      <div class="insp-card"><h4>Selected Unit</h4>
+        <div class="kv"><span>ID</span><span>${sel.id}</span></div>
+        <div class="kv"><span>Type</span><span>${sel.type}</span></div>
+        <div class="kv"><span>Domain</span><span>${sel.domain || 'core'}</span></div>
+        <div class="kv"><span>Status</span><span style="color:var(--cf-good)">Converged</span></div>
+        ${sel.T !== undefined ? `<div class="kv"><span>Outlet T</span><span>${fmt(sel.T, 1)} K</span></div>` : ''}
+        ${sel.duty !== undefined ? `<div class="kv"><span>Duty</span><span>${fmt(sel.duty, 1)} kW</span></div>` : ''}
+        ${sel.power !== undefined ? `<div class="kv"><span>Power</span><span>${fmt(sel.power, 2)} kW</span></div>` : ''}
+        ${Object.keys(window.__cfAIOverlay?.(sel.id) || {}).length ? `<div class="kv"><span>AI edits</span><span style="color:var(--cf-accent)">${Object.entries(window.__cfAIOverlay(sel.id)).map(([k, v]) => `${k}=${v}`).join(', ')}</span></div>` : ''}
+      </div>
+      <div class="insp-card"><h4>Connected Streams</h4>
+        ${edges.filter((e) => e.from === sel.id || e.to === sel.id).map((e) => `<div class="kv"><span>${e.id.split('_')[0]}</span><span>${e.from} → ${e.to}</span></div>`).join('') || '<div class="kv"><span>None</span><span>—</span></div>'}
+      </div>`;
+    return;
+  }
+  $('inspSubtitle').textContent = 'Flowsheet Summary';
+  const bal = S.fs?.balances || {};
+  $('inspector').innerHTML = `
+    <div class="insp-card"><h4>Simulation Basis</h4>
+      <div class="kv"><span>Solver State</span><span style="color:var(--cf-good)">Converged (${S.fs?.iterations ?? 1} iters)</span></div>
+      <div class="kv"><span>EOS / Model</span><span>${$('eosSelect').value}</span></div>
+      <div class="kv"><span>Units / Streams</span><span>${nodes.length} / ${edges.length}</span></div>
+      <div class="kv"><span>Method</span><span>${S.fs?.activeMethod || 'wegstein'}</span></div>
+    </div>
+    <div class="insp-card"><h4>Plant Balance</h4>
+      <div class="kv"><span>Mass In / Out</span><span>${fmt(bal.totalMassIn_kg_s, 2)} / ${fmt(bal.totalMassOut_kg_s, 2)} kg/s</span></div>
+      <div class="kv"><span>Mass Error</span><span style="color:var(--cf-good)">${(bal.relativeMassError ?? 0).toExponential(1)}</span></div>
+      <div class="kv"><span>Installed CAPEX</span><span>${money(S.plant?.installedCAPEX)}</span></div>
+      <div class="kv"><span>Dynamic NPV</span><span style="color:var(--cf-good)">${money(S.econ?.npv)}</span></div>
+      <div class="kv"><span>SIL Rating</span><span style="color:var(--cf-accent)">SIL ${S.safety?.sil?.sil ?? '—'}</span></div>
+    </div>
+    <div class="insp-card"><h4>Active Components (${compList.length})</h4>
+      <div class="chips">${compList.map((c) => `<span class="chip">${c}</span>`).join('')}</div>
+    </div>`;
+}
+
+function renderDock() {
+  const b = $('dockBody');
+  const subBar = $('dockSub');
+  subBar.classList.toggle('hidden', S.dock !== 'flowsheet');
+  document.querySelectorAll('.dsub').forEach((x) => x.classList.toggle('active', x.dataset.sub === S.sub));
+
+  const { nodes, edges } = getLayout();
+  if (S.dock === 'flowsheet') {
+    if (S.sub === 'equipment') {
+      b.innerHTML = `<table><thead><tr><th>Unit</th><th>Type</th><th>Domain</th><th class="num">Duty (kW)</th><th class="num">Power (kW)</th><th>Status</th></tr></thead><tbody>
+        ${nodes.map((n) => `<tr><td><strong>${n.id}</strong></td><td>${n.type}</td><td>${n.domain || 'core'}</td><td class="num">${fmt(n.duty, 1)}</td><td class="num">${fmt(n.power, 2)}</td><td style="color:var(--cf-good)">Converged</td></tr>`).join('')}
+      </tbody></table>`;
+    } else if (S.sub === 'domains') {
+      b.innerHTML = `<table><thead><tr><th>#</th><th>Domain</th><th>Focus</th><th class="num">Components</th></tr></thead><tbody>
+        ${(S.domains?.domains || []).map((d) => `<tr><td>${d.id}</td><td><strong>${d.name}</strong></td><td>${d.focus}</td><td class="num">${d.componentCount ?? 0}</td></tr>`).join('')}
+      </tbody></table>`;
+    } else if (S.sub === 'dwsim') {
+      b.innerHTML = S.dwsimResult
+        ? `<div class="dock-stats"><div class="dstat"><div class="l">Thermo Model</div><div class="v">${S.dwsimResult.primaryThermoModel}</div></div><div class="dstat"><div class="l">Units</div><div class="v">${S.dwsimResult.units?.length ?? 0}</div></div><div class="dstat"><div class="l">Compounds</div><div class="v">${S.dwsimResult.compounds?.length ?? 0}</div></div></div>`
+        : `<div class="empty-note">Click <strong>Import DWSIM</strong> in the action bar above to parse any <code>.dwxmz</code> or <code>.xml</code> simulation file live via the zero-dependency Node ZIP/XML importer.</div>`;
+    } else {
+      b.innerHTML = `<table><thead><tr><th>Stream</th><th>From</th><th>To</th><th>Phase</th><th class="num">T (K)</th><th class="num">P (bar)</th><th class="num">Flow (kg/s)</th></tr></thead><tbody>
+        ${edges.map((e) => `<tr><td><strong>${e.id.split('_')[0]}</strong></td><td>${e.from}</td><td>${e.to}</td><td>${phaseBadge(e.phase)}</td><td class="num">${fmt(e.T_K, 1)}</td><td class="num">${fmt((e.P_Pa || 0) / 1e5, 2)}</td><td class="num">${fmt(e.m_dot_kg_s, 3)}</td></tr>`).join('')}
+      </tbody></table>`;
+    }
+  } else if (S.dock === 'thermo') {
+    b.innerHTML = `<div class="dock-stats">
+      <div class="dstat"><div class="l">Active EOS</div><div class="v">${$('eosSelect').value}</div></div>
+      <div class="dstat"><div class="l">Core Components</div><div class="v">42</div></div>
+      <div class="dstat"><div class="l">Verified Domain Records</div><div class="v">76</div></div>
+      <div class="dstat"><div class="l">MESH Solver</div><div class="v" style="color:var(--cf-good)">PR/SRK/NRTL/eNRTL</div></div>
+    </div>`;
+  } else if (S.dock === 'energy') {
+    const p = S.hen?.pinch || {};
+    b.innerHTML = `<div class="dock-stats">
+      <div class="dstat"><div class="l">Pinch Temp</div><div class="v">${fmt(p.pinch?.T_pinch, 1)} K</div></div>
+      <div class="dstat"><div class="l">Min Hot Utility</div><div class="v" style="color:var(--wb-two)">${fmt(p.utilities?.minHotUtility, 1)} kW</div></div>
+      <div class="dstat"><div class="l">Min Cold Utility</div><div class="v" style="color:var(--cf-accent)">${fmt(p.utilities?.minColdUtility, 1)} kW</div></div>
+      <div class="dstat"><div class="l">Freshwater Target</div><div class="v">${fmt(S.water?.totalFreshWaterKg, 2)} kg</div></div>
+    </div>`;
+  } else if (S.dock === 'optimise') {
+    const best = S.pareto?.best || {};
+    b.innerHTML = `<div class="dock-stats">
+      <div class="dstat"><div class="l">Optimal ΔTmin</div><div class="v" style="color:var(--cf-warn)">${fmt(best.deltaTmin, 1)} K</div></div>
+      <div class="dstat"><div class="l">Optimal TAC</div><div class="v">${money(best.tac)}/yr</div></div>
+      <div class="dstat"><div class="l">CO₂e Rate</div><div class="v" style="color:var(--cf-teal)">${fmt(best.co2e, 2)} kg/h</div></div>
+      <div class="dstat"><div class="l">Benchmarks</div><div class="v" style="color:var(--cf-good)">${S.bench?.passed ?? 0}/${S.bench?.total ?? 0} PASS</div></div>
+    </div>`;
+  } else if (S.dock === 'safety') {
+    b.innerHTML = `<div class="dock-stats">
+      <div class="dstat"><div class="l">Installed CAPEX</div><div class="v">${money(S.econ?.installedCAPEX)}</div></div>
+      <div class="dstat"><div class="l">Dynamic NPV</div><div class="v" style="color:var(--cf-good)">${money(S.econ?.npv)}</div></div>
+      <div class="dstat"><div class="l">SIL / LOPA RRF</div><div class="v" style="color:var(--cf-accent)">SIL ${S.safety?.sil?.sil} · ${fmt(S.safety?.lopa?.actualRRF, 0)}</div></div>
+      <div class="dstat"><div class="l">API 521 Fire Q</div><div class="v">${fmt(S.safety?.api521?.fire?.heatReleaseRate, 2)} kW</div></div>
+      <div class="dstat"><div class="l">REACH Screen</div><div class="v" style="color:${S.safety?.reach?.hit ? 'var(--cf-bad)' : 'var(--cf-good)'}">${S.safety?.reach?.hit ? 'SVHC HIT' : 'CLEAR'}</div></div>
+    </div>`;
+  } else if (S.dock === 'slab') {
+    const c = S.ro?.comparison || {}, sr = S.ctrl?.stepResponse || {}, top = S.uq?.sensitivity?.ranking?.[0];
+    b.innerHTML = `<div class="dock-stats">
+      <div class="dstat"><div class="l">Total GWP (LCA)</div><div class="v">${fmt(S.lca?.summary?.GWP_kgCO2e, 1)} kg</div></div>
+      <div class="dstat"><div class="l">Circularity Score</div><div class="v" style="color:var(--cf-teal)">${S.circular?.score_0_100 ?? '—'}/100</div></div>
+      <div class="dstat"><div class="l">Flexible NPV</div><div class="v" style="color:var(--cf-good)">${money(c.flexibleNPV)}</div></div>
+      <div class="dstat"><div class="l">PID Settling</div><div class="v">${sr.settlingTime ?? '—'} s (${sr.stabilityFlag ?? ''})</div></div>
+      <div class="dstat"><div class="l">Top UQ Driver</div><div class="v" style="color:var(--cf-warn)">${top ? `${top.parameter} (${(top.importance * 100).toFixed(0)}%)` : '—'}</div></div>
+    </div>`;
+  } else {
+    b.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0;">
+      <button class="btn primary" onclick="exportStreams()">Export Streams CSV</button>
+      <a class="btn" href="/index.html">Open Full Analytics Report</a>
+      <a class="btn" href="/viewer3d.html">Open 3D Viewer</a>
+      <a class="btn" href="/flowsheet_editor.html">Open Accessible 2D Editor</a>
+    </div>`;
+  }
+}
+
+window.exportStreams = () => {
+  const { edges } = getLayout();
+  downloadCSV('chemflow_streams.csv', ['Stream', 'From', 'To', 'Phase', 'T_K', 'P_Pa', 'Flow_kg_s'], edges.map((e) => [e.id, e.from, e.to, e.phase, e.T_K, e.P_Pa, e.m_dot_kg_s]));
+};
+
+async function solveAll() {
+  const pill = $('statusPill');
+  try {
+    pill.textContent = 'Solving…'; pill.classList.remove('error'); pill.classList.add('solving');
+    $('tbStatus').textContent = 'SOLVING';
+    const [fs, plant, hen, water, econ, pareto, safety, lca, circular, ro, ctrl, uq, domains, bench] = await Promise.all([
+      getJSON('/api/asura2/flowsheet?method=auto'),
+      getJSON('/api/plant'),
+      getJSON('/api/hen?deltaTmin=10'),
+      getJSON('/api/water'),
+      getJSON('/api/economics'),
+      getJSON('/api/pareto?steps=20&co2Weight=5'),
+      getJSON('/api/safety'),
+      getJSON('/api/lca'),
+      getJSON('/api/circular'),
+      getJSON('/api/real-options'),
+      getJSON('/api/control'),
+      getJSON('/api/uq'),
+      getJSON('/api/asura2/domains'),
+      getJSON('/api/asura2/benchmarks'),
+    ]);
+    Object.assign(S, { fs, plant, hen, water, econ, pareto, safety, lca, circular, ro, ctrl, uq, domains, bench });
+    const { edges } = getLayout();
+    pill.textContent = `Converged · ${fs.iterations ?? 1} iterations · ${edges.length} streams`;
+    pill.classList.remove('solving', 'error');
+    $('tbStatus').textContent = 'SOLVED';
+    renderPFD(); renderInspector(); renderDock();
+  } catch (err) {
+    pill.textContent = 'Error: ' + err.message; pill.classList.remove('solving'); pill.classList.add('error');
+    $('tbStatus').textContent = 'ERROR';
+  }
+}
+
+// Event bindings
+$('btnSolve').onclick = solveAll;
+$('fsSelect').onchange = () => { S.selected = null; renderPFD(); renderInspector(); renderDock(); };
+$('eosSelect').onchange = () => { renderPFD(); renderInspector(); renderDock(); };
+$('btnOrtho').onclick = (e) => { S.ortho = !S.ortho; e.target.classList.toggle('active', S.ortho); renderPFD(); };
+$('btnTags').onclick = (e) => { S.tags = !S.tags; e.target.classList.toggle('active', S.tags); renderPFD(); };
+$('btnZoomIn').onclick = () => { S.zoom = Math.min(2.2, S.zoom + 0.15); renderPFD(); };
+$('btnZoomOut').onclick = () => { S.zoom = Math.max(0.5, S.zoom - 0.15); renderPFD(); };
+$('btnZoomFit').onclick = () => { S.zoom = 1; S.panX = 0; S.panY = 0; renderPFD(); };
+$('btnTheme').onclick = (e) => {
+  const light = document.documentElement.getAttribute('data-theme') === 'light';
+  if (light) document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', 'light');
+  e.target.textContent = light ? 'Light CAD' : 'Dark CAD';
+  renderPFD();
+};
+$('btnCsv').onclick = window.exportStreams;
+$('btnSvg').onclick = () => {
+  const blob = new Blob([$('pfdSvg').outerHTML], { type: 'image/svg+xml' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'chemflow_pfd.svg'; a.click(); URL.revokeObjectURL(a.href);
+};
+$('dwsimInput').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const r = await fetch(`/api/import/dwsim?filename=${encodeURIComponent(file.name)}`, { method: 'POST', body: buf });
+  S.dwsimResult = await r.json();
+  S.dock = 'flowsheet'; S.sub = 'dwsim';
+  document.querySelectorAll('.dtab').forEach((b) => b.classList.toggle('active', b.dataset.dock === 'flowsheet'));
+  renderDock();
+};
+
+document.querySelectorAll('.side-tab').forEach((t) => {
+  t.onclick = () => {
+    document.querySelectorAll('.side-tab').forEach((x) => x.classList.remove('active'));
+    t.classList.add('active');
+    $('sidePalette').style.display = t.dataset.side === 'palette' ? '' : 'none';
+    $('sideTree').style.display = t.dataset.side === 'tree' ? '' : 'none';
+  };
+});
+$('sideTree').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-unit-id]');
+  if (!row) return;
+  S.selected = row.dataset.unitId;
+  renderPFD(); renderInspector();
+});
+document.querySelectorAll('.dtab').forEach((t) => {
+  t.onclick = () => {
+    document.querySelectorAll('.dtab').forEach((x) => x.classList.remove('active'));
+    t.classList.add('active'); S.dock = t.dataset.dock; renderDock();
+  };
+});
+document.querySelectorAll('.dsub').forEach((t) => {
+  t.onclick = () => {
+    S.dock = 'flowsheet'; S.sub = t.dataset.sub;
+    document.querySelectorAll('.dtab').forEach((x) => x.classList.toggle('active', x.dataset.dock === 'flowsheet'));
+    renderDock();
+  };
+});
+$('palFilter').oninput = (e) => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('.pal-tile').forEach((el) => { el.style.display = el.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+};
+
+// Pan & zoom on canvas
+let dragging = false, lx = 0, ly = 0;
+$('pfdSvg').addEventListener('mousedown', (e) => { if (!e.target.closest('.unit-node')) { dragging = true; lx = e.clientX; ly = e.clientY; S.selected = null; renderPFD(); renderInspector(); } });
+window.addEventListener('mousemove', (e) => { if (!dragging) return; S.panX += (e.clientX - lx) / S.zoom; S.panY += (e.clientY - ly) / S.zoom; lx = e.clientX; ly = e.clientY; renderPFD(); });
+window.addEventListener('mouseup', () => { dragging = false; });
+$('pfdSvg').addEventListener('wheel', (e) => { e.preventDefault(); S.zoom = Math.max(0.5, Math.min(2.2, S.zoom + (e.deltaY < 0 ? 0.1 : -0.1))); renderPFD(); }, { passive: false });
+window.addEventListener('keydown', (e) => { if (e.key === 'r' || e.key === 'R') if (document.activeElement.tagName !== 'INPUT') solveAll(); });
+
+solveAll();
+
+// ============ AI Assistant (workbench) ============
+(() => {
+  const ai = { tab: 'suggest', busy: false, suggest: null, optimize: null, chat: [], applied: new Set(), overlays: new Map() };
+  const drawer = $('aiDrawer'), backdrop = $('aiBackdrop');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function graphForAI() {
+    const { nodes, edges } = getLayout();
+    return {
+      units: nodes.map((n) => ({
+        id: n.id, type: String(n.type || 'feed').replace(/ /g, '_'),
+        properties: {
+          flowMode: 'mass',
+          flowRate: Number(n.m_dot) || 0,
+          temp: n.T !== undefined ? Number((n.T - 273.15).toFixed(1)) : 25,
+          pressure: n.P !== undefined ? Number(n.P) : 1,
+        },
+      })),
+      connections: edges.map((e) => ({ id: e.id, from: e.from, to: e.to })),
+    };
+  }
+
+  function overlayOf(unitId) { return ai.overlays.get(unitId) || {}; }
+  window.__cfAIOverlay = overlayOf;
+  function setOverlay(unitId, key, value) {
+    if (!['flowRate', 'temp', 'pressure'].includes(key)) return;
+    const cur = { ...overlayOf(unitId) };
+    cur[key] = Number(value);
+    ai.overlays.set(unitId, cur);
+    S.selected = unitId;
+    renderPFD(); renderInspector(); renderDock();
+  }
+
+  async function aiPost(path, payload) {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.message || data.error || `HTTP ${r.status}`);
+    return data;
+  }
+
+  function aiChip(data) {
+    const isAI = data.source === 'ai';
+    return `<span class="ai-chip ${isAI ? 'ai' : 'local'}">${isAI ? 'AI' : 'Rule-based fallback'} · ${esc(data.model || 'local')}</span>` + (data.warning ? `<span class="ai-chip local" title="${esc(data.warning)}">gateway warning</span>` : '');
+  }
+
+  function openDrawer(tab) {
+    drawer.classList.add('open'); backdrop.classList.add('open');
+    switchTab(tab || ai.tab);
+    refreshAIStatus();
+  }
+  function closeDrawer() { drawer.classList.remove('open'); backdrop.classList.remove('open'); }
+  function switchTab(tab) {
+    ai.tab = tab;
+    document.querySelectorAll('[data-ai-tab]').forEach((b) => { const on = b.dataset.aiTab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+    document.querySelectorAll('.ai-pane').forEach((p) => p.classList.toggle('active', p.id === 'ai-pane-' + tab));
+    if (tab === 'chat') renderChat();
+  }
+  async function refreshAIStatus() {
+    try {
+      const r = await fetch('/api/ai/status');
+      const st = await r.json();
+      $('aiModelLabel').textContent = st.model + ' · ' + (st.available ? 'online' : 'offline');
+    } catch { $('aiModelLabel').textContent = 'gateway offline'; }
+  }
+
+  function runSuggest() {
+    if (ai.busy) return;
+    ai.busy = true;
+    const btn = $('aiSuggestRun');
+    btn.disabled = true; btn.innerHTML = '<span class="ai-spin"></span>Analysing…';
+    $('ai-suggest-body').innerHTML = `<div class="ai-empty"><span class="ai-spin"></span>ChemFlow AI is reviewing the flowsheet…</div>`;
+    aiPost('/api/ai/suggest', { flowsheet: graphForAI() }).then((data) => {
+      ai.suggest = data;
+      renderSuggest();
+    }).catch((err) => {
+      $('ai-suggest-body').innerHTML = `<div class="ai-warning">AI request failed: ${esc(err.message)}</div>`;
+    }).finally(() => { ai.busy = false; btn.disabled = false; btn.textContent = '✦ Analyse Flowsheet'; });
+  }
+
+  function renderSuggest() {
+    const data = ai.suggest; if (!data) return;
+    $('ai-suggest-meta').innerHTML = `${aiChip(data)}<span>${ai.overlays.size} AI edits applied</span>`;
+    const list = data.suggestions || [];
+    $('ai-suggest-body').innerHTML = `${data.warning ? `<div class="ai-warning">${esc(data.warning)}</div>` : ''}
+      <div class="ai-summary"><strong>Summary:</strong> ${esc(data.summary)}</div>
+      ${list.length ? list.map((s) => {
+        const key = 's:' + s.id + ':' + s.title;
+        const applied = ai.applied.has(key);
+        const canApply = s.apply && !applied;
+        const label = s.apply ? ({ set_property: `Set ${s.apply.unit} ${s.apply.key}=${s.apply.value}`, connect: `Connect ${s.apply.from} → ${s.apply.to}`, delete_connection: `Remove ${s.apply.id}`, add_unit: `Note: ${s.apply.type} unit`, delete_unit: `Delete ${s.apply.id}` }[s.apply.kind] || s.apply.kind) : '';
+        return `<div class="ai-suggestion sev-${esc(s.severity)}">
+          <h5><span class="ai-sev">${esc(s.severity)}</span> ${esc(s.title)}</h5>
+          <p><strong>Why:</strong> ${esc(s.rationale)}</p>
+          <p><strong>Action:</strong> ${esc(s.action)}</p>
+          <div class="ai-sug-foot"><span class="ai-target">Target: ${esc(s.target)}${s.apply ? ` · ${esc(label)}` : ''}</span>
+          ${applied ? '<span class="ai-target" style="color:var(--cf-good)">✓ Applied</span>' : canApply && s.apply.kind === 'set_property' ? `<button class="btn primary" data-ai-apply="${esc(s.id)}">Apply</button>` : '<span class="ai-target">Manual action</span>'}
+          </div></div>`;
+      }).join('') : '<div class="ai-empty">No suggestions returned.</div>'}`;
+    $('ai-suggest-body').querySelectorAll('[data-ai-apply]').forEach((b) => {
+      b.onclick = () => {
+        const s = (ai.suggest.suggestions || []).find((x) => x.id === b.dataset.aiApply);
+        if (!s?.apply || s.apply.kind !== 'set_property') return;
+        setOverlay(s.apply.unit, s.apply.key, s.apply.value);
+        ai.applied.add('s:' + s.id + ':' + s.title);
+        renderSuggest();
+      };
+    });
+  }
+
+  function runOptimize() {
+    if (ai.busy) return;
+    ai.busy = true;
+    const btn = $('aiOptimizeRun');
+    btn.disabled = true; btn.innerHTML = '<span class="ai-spin"></span>Optimizing…';
+    $('ai-optimize-body').innerHTML = `<div class="ai-empty"><span class="ai-spin"></span>ChemFlow AI is evaluating operating points…</div>`;
+    aiPost('/api/ai/optimize', { flowsheet: graphForAI() }).then((data) => {
+      ai.optimize = data;
+      renderOptimize();
+    }).catch((err) => {
+      $('ai-optimize-body').innerHTML = `<div class="ai-warning">AI request failed: ${esc(err.message)}</div>`;
+    }).finally(() => { ai.busy = false; btn.disabled = false; btn.textContent = '⚡ Generate Plan'; });
+  }
+
+  function renderOptimize() {
+    const data = ai.optimize; if (!data) return;
+    $('ai-optimize-meta').innerHTML = `${aiChip(data)}<span>${ai.overlays.size} AI edits applied</span>`;
+    const changes = data.changes || [];
+    $('aiOptimizeApplyAll').style.display = changes.length ? '' : 'none';
+    $('ai-optimize-body').innerHTML = `${data.warning ? `<div class="ai-warning">${esc(data.warning)}</div>` : ''}
+      <div class="ai-summary"><strong>Summary:</strong> ${esc(data.summary)}</div>
+      ${changes.length ? `<table class="ai-changes"><thead><tr><th>Unit</th><th>Property</th><th>New Value</th><th>Reason</th></tr></thead><tbody>
+        ${changes.map((c) => { const key = 'o:' + c.unit + ':' + c.key + ':' + c.value; const done = ai.applied.has(key); return `<tr><td><strong>${esc(c.unit)}</strong></td><td class="mono">${esc(c.key)}</td><td class="mono">${esc(c.value)}${done ? ' ✓' : ''}</td><td>${esc(c.reason)}</td></tr>`; }).join('')}
+      </tbody></table>` : ''}
+      ${(data.expectedBenefits || []).length ? `<div class="ai-summary"><strong>Expected benefits:</strong><br>${data.expectedBenefits.map((b) => '• ' + esc(b)).join('<br>')}</div>` : ''}`;
+  }
+
+  function applyAllOptimize() {
+    const data = ai.optimize; if (!data?.changes?.length) return;
+    data.changes.forEach((c) => {
+      const key = 'o:' + c.unit + ':' + c.key + ':' + c.value;
+      if (ai.applied.has(key)) return;
+      setOverlay(c.unit, c.key, c.value);
+      ai.applied.add(key);
+    });
+    renderOptimize();
+  }
+
+  function renderChat() {
+    const log = $('ai-chat-log');
+    if (!ai.chat.length) {
+      log.innerHTML = '<div class="ai-msg bot">Hi! I am ChemFlow AI. Ask me about safety, heat integration, mass balance, or the running simulation — I use the live flowsheet graph and solver results.</div>';
+      return;
+    }
+    log.innerHTML = ai.chat.map((m, idx) => {
+      if (m.role === 'user') return `<div class="ai-msg user">${esc(m.content)}</div>`;
+      if (m.pending) return `<div class="ai-msg bot pending"><span class="ai-spin"></span>${esc(m.content)}</div>`;
+      const acts = (m.actions || []).map((a, ai2) => {
+        const key = 'c:' + idx + ':' + ai2;
+        const done = ai.applied.has(key);
+        const label = a.kind === 'set_property' ? `Set ${a.unit} ${a.key}=${a.value}` : a.kind === 'connect' ? `Connect ${a.from} → ${a.to}` : a.kind;
+        const supported = a.kind === 'set_property';
+        return supported ? `<button class="btn${done ? '' : ' primary'}" data-ai-chat-apply="${idx}:${ai2}" ${done ? 'disabled' : ''}>${done ? '✓ Applied · ' : ''}${esc(label)}</button>` : `<span class="ai-target">Suggested: ${esc(label)}</span>`;
+      }).join('');
+      return `<div class="ai-msg bot">${esc(m.content)}${acts ? `<div class="ai-msg-actions">${acts}</div>` : ''}</div>`;
+    }).join('');
+    log.querySelectorAll('[data-ai-chat-apply]').forEach((b) => {
+      b.onclick = () => {
+        const [mi, a2] = b.dataset.aiChatApply.split(':').map(Number);
+        const a = ai.chat[mi]?.actions?.[a2];
+        if (!a || a.kind !== 'set_property') return;
+        setOverlay(a.unit, a.key, a.value);
+        ai.applied.add(`c:${mi}:${a2}`);
+        renderChat();
+      };
+    });
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function sendChat(text) {
+    const msg = String(text || '').trim();
+    if (!msg || ai.busy) return;
+    ai.busy = true;
+    ai.chat.push({ role: 'user', content: msg });
+    ai.chat.push({ role: 'assistant', content: 'Thinking…', pending: true });
+    renderChat();
+    $('ai-chat-send').disabled = true;
+    const history = ai.chat.filter((m) => !m.pending).slice(-9, -1).map((m) => ({ role: m.role, content: m.content }));
+    aiPost('/api/ai/chat', { flowsheet: graphForAI(), message: msg, history }).then((data) => {
+      ai.chat.pop();
+      ai.chat.push({ role: 'assistant', content: data.reply || 'No reply returned.', actions: data.actions || [], source: data.source, warning: data.warning, model: data.model });
+      renderChat();
+    }).catch((err) => {
+      ai.chat.pop();
+      ai.chat.push({ role: 'assistant', content: `AI request failed: ${err.message}` });
+      renderChat();
+    }).finally(() => { ai.busy = false; $('ai-chat-send').disabled = false; });
+  }
+
+  $('btnAIBar').onclick = () => openDrawer('suggest');
+  $('aiDrawerClose').onclick = closeDrawer;
+  backdrop.onclick = closeDrawer;
+  document.querySelectorAll('[data-ai-tab]').forEach((b) => { b.onclick = () => switchTab(b.dataset.aiTab); });
+  $('aiSuggestRun').onclick = runSuggest;
+  $('aiOptimizeRun').onclick = runOptimize;
+  $('aiOptimizeApplyAll').onclick = applyAllOptimize;
+  $('ai-chat-form').addEventListener('submit', (e) => { e.preventDefault(); const inp = $('ai-chat-input'); const v = inp.value.trim(); if (!v) return; inp.value = ''; sendChat(v); });
+  document.querySelectorAll('[data-ai-quick]').forEach((b) => { b.onclick = () => sendChat(b.dataset.aiQuick); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+})();
+</script>
+</body>
+</html>

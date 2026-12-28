@@ -1,0 +1,268 @@
+/* ==========================================================================
+   ChemFlow Studio / ASURA 2.0 — Unified Engineering Design System
+   Dark industrial CAD aesthetic: crisp borders, tabular numerals, calm contrast.
+   ========================================================================== */
+
+:root {
+  --cf-bg: #070b14;
+  --cf-bg-elevated: #0d1322;
+  --cf-surface: #11192b;
+  --cf-surface-2: #162038;
+  --cf-surface-hover: #1b2846;
+  --cf-border: rgba(148, 163, 184, 0.14);
+  --cf-border-strong: rgba(148, 163, 184, 0.28);
+  --cf-text: #eef2f9;
+  --cf-text-secondary: #a8b5cf;
+  --cf-muted: #7686a6;
+  --cf-accent: #38bdf8;
+  --cf-accent-hover: #0ea5e9;
+  --cf-accent-dim: rgba(56, 189, 248, 0.12);
+  --cf-teal: #2dd4bf;
+  --cf-teal-dim: rgba(45, 212, 191, 0.12);
+  --cf-good: #34d399;
+  --cf-warn: #fbbf24;
+  --cf-bad: #f87171;
+  --cf-radius-sm: 6px;
+  --cf-radius: 10px;
+  --cf-radius-lg: 14px;
+  --cf-shadow: 0 8px 28px rgba(2, 6, 23, 0.45);
+  --cf-font: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --cf-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Global scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.36); }
+
+/* Unified top navigation bar */
+.cf-nav {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 22px;
+  background: rgba(11, 17, 30, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--cf-border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  font-family: var(--cf-font);
+  flex-shrink: 0;
+}
+
+.cf-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--cf-text);
+  font-weight: 700;
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.cf-brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #06121d;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset, 0 4px 12px rgba(56, 189, 248, 0.25);
+}
+
+.cf-brand-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--cf-teal);
+  background: var(--cf-teal-dim);
+  border: 1px solid rgba(45, 212, 191, 0.28);
+}
+
+.cf-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.cf-nav-link {
+  color: var(--cf-text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 11px;
+  border-radius: var(--cf-radius-sm);
+  transition: color 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+
+.cf-nav-link:hover {
+  color: var(--cf-text);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.cf-nav-link.active {
+  color: var(--cf-accent);
+  background: var(--cf-accent-dim);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.22) inset;
+}
+
+.cf-nav-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--cf-muted);
+}
+
+.cf-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.06);
+  border: 1px solid var(--cf-border);
+  font-size: 11.5px;
+  color: var(--cf-text-secondary);
+  white-space: nowrap;
+}
+
+.cf-status-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cf-good);
+  box-shadow: 0 0 8px var(--cf-good);
+}
+
+.cf-status-dot.error::before {
+  background: var(--cf-bad);
+  box-shadow: 0 0 8px var(--cf-bad);
+}
+
+.cf-status-dot.solving::before {
+  background: var(--cf-warn);
+  box-shadow: 0 0 8px var(--cf-warn);
+}
+
+/* Professional cohesive buttons */
+.cf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--cf-radius-sm);
+  font-family: var(--cf-font);
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--cf-text);
+  background: var(--cf-surface-2);
+  border: 1px solid var(--cf-border-strong);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.cf-btn:hover {
+  background: var(--cf-surface-hover);
+  border-color: var(--cf-accent);
+  color: var(--cf-text);
+}
+
+.cf-btn:active { transform: translateY(1px); }
+
+.cf-btn.primary {
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%);
+  color: #06121d;
+  border-color: transparent;
+  font-weight: 650;
+}
+
+.cf-btn.primary:hover {
+  filter: brightness(1.08);
+  color: #04101a;
+}
+
+.cf-btn.teal {
+  background: var(--cf-teal-dim);
+  color: var(--cf-teal);
+  border-color: rgba(45, 212, 191, 0.32);
+}
+
+.cf-btn.teal:hover {
+  background: rgba(45, 212, 191, 0.2);
+}
+
+.cf-nav .cf-btn {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.cf-nav-right .cf-btn.teal {
+  background: var(--cf-teal-dim);
+  color: var(--cf-teal);
+  border-color: rgba(45, 212, 191, 0.32);
+}
+
+.cf-nav-right .cf-btn.teal:hover {
+  background: rgba(45, 212, 191, 0.2);
+  border-color: var(--cf-teal);
+  color: var(--cf-teal);
+}
+
+.cf-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 22px 24px 48px;
+  display: grid;
+  gap: 18px;
+}
+
+.cf-card {
+  background: var(--cf-surface);
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--cf-shadow);
+  min-width: 0;
+}
+
+.cf-card h2 {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--cf-text);
+  letter-spacing: -0.01em;
+}
+
+.cf-card .cf-desc {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--cf-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 780px) {
+  .cf-nav { padding: 0 12px; gap: 8px; overflow-x: auto; }
+  .cf-brand-badge, .cf-nav-right .cf-hide-sm { display: none; }
+  .cf-nav-links { margin-left: 0; overflow-x: auto; }
+  .cf-page { padding: 16px 14px 36px; }
+}

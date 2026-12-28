@@ -1,0 +1,163 @@
+/**
+ * ASURA 2.0: Cross-Domain Integration Module
+ * Universal conversion between engineered domains, economic evaluation, and API harmonization.
+ */
+
+const CONVERSION_FACTORS = {
+  temperature: {
+    celsius_to_fahrenheit: (c) => (c * 9 / 5) + 32,
+    celsius_to_kelvin: (c) => c + 273.15,
+    kelvin_to_celsius: (k) => k - 273.15,
+    fahrenheit_to_celsius: (f) => (f - 32) * 5 / 9,
+    kelvin_to_fahrenheit: (k) => (k - 273.15) * 9 / 5 + 32
+  },
+  energy: {
+    joule_to_kwh: (j) => j / 3.6e6,
+    joule_to_ev: (j) => j / 1.602e-19,
+    calorie_to_joule: (cal) => cal * 4.184,
+    kwh_to_joule: (kwh) => kwh * 3.6e6,
+    btus_to_joule: (btu) => btu * 1055.06,
+    therm_to_joule: (therm) => therm * 1e8
+  },
+  power: {
+    w_to_kw: (w) => w / 1000,
+    w_to_hp: (w) => w / 745.7,
+    kw_to_hp: (kw) => kw / 0.7457,
+    w_to_btu_h: (w) => w * 3.41214,
+    kw_to_btu_h: (kw) => kw * 3412.14
+  },
+  pressure: {
+    pa_to_bar: (pa) => pa / 1e5,
+    pa_to_atm: (pa) => pa / 101325,
+    pa_to_psi: (pa) => pa / 6894.76,
+    bar_to_pa: (bar) => bar * 1e5,
+    bar_to_atm: (bar) => bar / 1.01325,
+    psi_to_pa: (psi) => psi * 6894.76
+  },
+  flow: {
+    m3_s_to_gpm: (m3s) => m3s * 15850.3,
+    m3_s_to_cfs: (m3s) => m3s * 35.3147,
+    gpm_to_m3_s: (gpm) => gpm / 15850.3,
+    cfs_to_m3_s: (cfs) => cfs / 35.3147,
+    lb_m_s_to_kg_s: (lbs) => lbs * 0.453592
+  },
+  mass: {
+    kg_to_lbs: (kg) => kg * 2.20462,
+    lbs_to_kg: (lbs) => lbs / 2.20462,
+    g_to_kg: (g) => g / 1000,
+    mg_to_g: (mg) => mg / 1000,
+    lb_mol_to_kg: (mol, mw) => mol * mw
+  },
+  volume: {
+    m3_to_ft3: (m3) => m3 * 35.3147,
+    ft3_to_m3: (ft3) => ft3 / 35.3147,
+    m3_to_gallons: (m3) => m3 * 264.172,
+    gallons_to_m3: (gal) => gal / 264.172,
+    l_to_gal: (l) => l / 3.78541,
+    gal_to_l: (gal) => gal * 3.78541
+  },
+  distance: {
+    m_to_ft: (m) => m * 3.28084,
+    ft_to_m: (ft) => ft / 3.28084,
+    m_to_miles: (m) => m / 1609.34,
+    miles_to_m: (miles) => miles * 1609.34,
+    cm_to_in: (cm_val) => cm_val / 2.54,
+    in_to_cm: (in_val) => in_val * 2.54
+  },
+  area: {
+    m2_to_ft2: (m2) => m2 * 10.7639,
+    ft2_to_m2: (ft2) => ft2 / 10.7639,
+    ha_to_acres: (ha) => ha * 2.47105,
+    acres_to_ha: (ac) => ac / 2.47105
+  },
+  viscosity: {
+    cP_to_Pa_s: (cP) => cP / 1000,
+    Pa_s_to_cP: (PaS) => PaS * 1000,
+    centipoise_to_cP: (cP) => cP
+  }
+};
+
+const TEMP_TO_C = {
+  C: (v) => v,
+  F: (v) => (v - 32) * 5 / 9,
+  K: (v) => v - 273.15
+};
+
+const C_TO_TEMP = {
+  C: (c) => c,
+  F: (c) => c * 9 / 5 + 32,
+  K: (c) => c + 273.15
+};
+
+const UNIT_TABLES = {
+  energy: { J: 1, kWh: 3.6e6, cal: 4.184, BTU: 1055.06, therm: 1e8 },
+  power: { W: 1, kW: 1000, hp: 745.7, 'BTU/h': 1 / 3.41214 },
+  pressure: { Pa: 1, bar: 1e5, atm: 101325, psi: 6894.76 },
+  flow: { 'm3/s': 1, gpm: 1 / 15850.3, cfs: 1 / 35.3147, lb_m_s: 0.453592 },
+  mass: { kg: 1, lbs: 1 / 2.20462, g: 1 / 1000, mg: 1 / 1e6 },
+  volume: { m3: 1, ft3: 1 / 35.3147, gallons: 1 / 264.172, l: 1 / 1000 },
+  area: { m2: 1, ft2: 1 / 10.7639, acres: 4046.86, ha: 10000 }
+};
+
+const ECON_FIELDS = ['capital_cost', 'annual_opex', 'production_rate', 'lifetime', 'discount_rate', 'interest_rate'];
+
+const DOMAIN_FIELDS = {
+  petroleum: ['flow_rate', 'pressure', 'temperature', 'component'],
+  pharma: ['dose', 'frequency', 'route'],
+  food: ['brix', 'og', 'fg'],
+  renewable: ['power', 'energy', 'efficiency'],
+  environmental: ['concentration', 'ph', 'flow_rate'],
+  nuclear: ['power', 'rate', 'efficiency'],
+  pulp: ['kappa', 'brightness', 'moisture'],
+  agriculture: ['nitrogen', 'phosphorus', 'potassium', 'area'],
+  materials: ['temperature', 'pressure', 'composition', 'yield_strength', 'purity'],
+  failure_analysis: ['corrosion_rate', 'fouling_factor', 'stress', 'lifetime', 'failure_mode']
+};
+
+function convertByFactor(value, from, to, table, label) {
+  if (!(from in table)) throw new Error(`Unknown ${label} unit: ${from}`);
+  if (!(to in table)) throw new Error(`Unknown ${label} unit: ${to}`);
+  return (value * table[from]) / table[to];
+}
+
+function pickDefined(source, keys) {
+  const out = {};
+  for (const key of keys) {
+    if (source[key] !== undefined) out[key] = source[key];
+  }
+  return out;
+}
+
+const DomainConverter = {
+  convertTemperature(value, from, to) {
+    if (!(from in TEMP_TO_C)) throw new Error(`Unknown temperature scale: ${from}`);
+    if (!(to in C_TO_TEMP)) throw new Error(`Unknown temperature scale: ${to}`);
+    return C_TO_TEMP[to](TEMP_TO_C[from](value));
+  },
+  convertEnergy: (v, from, to) => convertByFactor(v, from, to, UNIT_TABLES.energy, 'energy'),
+  convertPower: (v, from, to) => convertByFactor(v, from, to, UNIT_TABLES.power, 'power'),
+  convertPressure: (v, from, to) => convertByFactor(v, from, to, UNIT_TABLES.pressure, 'pressure'),
+  convertFlow(v, from, to) {
+    if (to === 'lb_m_s') throw new Error(`Unknown flow unit: ${to}`);
+    return convertByFactor(v, from, to, UNIT_TABLES.flow, 'flow');
+  },
+  convertMass: (v, from, to) => convertByFactor(v, from, to, UNIT_TABLES.mass, 'mass'),
+  convertVolume: (v, from, to) => convertByFactor(v, from, to, UNIT_TABLES.volume, 'volume'),
+  convertArea: (v, from, to) => convertByFactor(v, from, to, UNIT_TABLES.area, 'area'),
+  convertEconomics: (metrics, _targetDomain) => pickDefined(metrics, ECON_FIELDS),
+  harmonizeAPI(domain, params) {
+    const fields = DOMAIN_FIELDS[domain];
+    return fields ? pickDefined(params, fields) : { ...params };
+  }
+};
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { CONVERSION_FACTORS, DomainConverter };
+} else {
+  window.CONVERSION_FACTORS = CONVERSION_FACTORS;
+  window.DomainConverter = DomainConverter;
+}
+
+if (typeof require !== 'undefined' && require.main === module) {
+  console.log('Cross-domain converter self-test:', DomainConverter.convertTemperature(25, 'C', 'F').toFixed(1));
+}
